@@ -1,6 +1,3 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
-
 import { joinSiteUrl } from "~/utils/seo";
 
 interface SitemapEntry {
@@ -17,30 +14,27 @@ function escapeXml(value: string) {
     .replaceAll("'", "&apos;");
 }
 
-async function loadPostEntries(siteUrl: string, baseURL: string) {
-  const postsDir = path.resolve(process.cwd(), "content/posts");
-  const filenames = await fs.readdir(postsDir);
+async function loadPostEntries(
+  event: Parameters<typeof queryCollection>[0],
+  siteUrl: string,
+  baseURL: string,
+) {
+  const posts = await queryCollection(event, "posts")
+    .select("path", "date")
+    .all();
 
-  const entries = await Promise.all(
-    filenames
-      .filter((filename) => filename.endsWith(".md"))
-      .map(async (filename) => {
-        const filepath = path.join(postsDir, filename);
-        const content = await fs.readFile(filepath, "utf8");
-        const slug = filename.replace(/\.md$/u, "");
-        const dateMatch = content.match(/^date:\s*([^\n]+)$/m);
-
-        return {
-          loc: joinSiteUrl(siteUrl, `/posts/${slug}`, baseURL),
-          lastmod: dateMatch?.[1]?.trim(),
-        } satisfies SitemapEntry;
-      }),
-  );
-
-  return entries.filter((entry) => entry.loc);
+  return posts
+    .map(
+      (post) =>
+        ({
+          loc: joinSiteUrl(siteUrl, post.path, baseURL),
+          lastmod: post.date,
+        }) satisfies SitemapEntry,
+    )
+    .filter((entry) => entry.loc);
 }
 
-export default defineEventHandler(async () => {
+export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const siteUrl = config.public.siteUrl;
   const baseURL = config.app.baseURL;
@@ -51,7 +45,7 @@ export default defineEventHandler(async () => {
     }))
     .filter((entry) => entry.loc);
 
-  const postEntries = await loadPostEntries(siteUrl, baseURL);
+  const postEntries = await loadPostEntries(event, siteUrl, baseURL);
   const urls = [...staticEntries, ...postEntries];
 
   const body = [

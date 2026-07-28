@@ -9,21 +9,37 @@ const links = [
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 border-b border-outline bg-paper/90 backdrop-blur-md">
-    <div class="site-shell flex h-14 items-center justify-between">
-      <div class="flex items-center gap-3">
-        <NuxtLink to="/" class="text-lg font-semibold tracking-tight text-ink no-underline">
+  <header
+    class="sticky top-0 z-40 border-b border-outline bg-paper/90 backdrop-blur-md"
+  >
+    <div
+      class="site-shell flex min-h-14 items-center justify-between gap-3 py-2 sm:h-14 sm:py-0"
+    >
+      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+        <NuxtLink
+          to="/"
+          class="whitespace-nowrap text-base font-semibold tracking-tight text-ink no-underline sm:text-lg"
+        >
           Natsu's Blog
         </NuxtLink>
         <!-- Station code badge -->
-        <span class="station-code" aria-label="当前位置">
+        <span class="station-code hidden sm:inline-flex" aria-label="当前位置">
           {{ zone.code }}
         </span>
       </div>
 
-      <nav class="flex items-center gap-7" aria-label="主导航">
-        <NuxtLink v-for="link in links" :key="link.to" :to="link.to" class="nav-link" active-class="nav-link-active"
-          exact-active-class="nav-link-active">
+      <nav
+        class="flex shrink-0 items-center gap-4 sm:gap-7"
+        aria-label="主导航"
+      >
+        <NuxtLink
+          v-for="link in links"
+          :key="link.to"
+          :to="link.to"
+          class="nav-link"
+          active-class="nav-link-active"
+          exact-active-class="nav-link-active"
+        >
           {{ link.label }}
         </NuxtLink>
       </nav>

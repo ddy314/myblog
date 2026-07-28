@@ -2,6 +2,7 @@ node_modules/
 .nuxt/
 .output/
 .data/
+.generated/
+content-source/
 dist/
 dist
-public/images-local/

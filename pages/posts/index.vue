@@ -4,7 +4,18 @@ import { sortPosts } from "~/utils/posts";
 import { joinSiteUrl } from "~/utils/seo";
 
 const { data: postsData } = await useAsyncData("posts-list", async () => {
-  const result = await queryCollection("posts").all();
+  const result = await queryCollection("posts")
+    .select(
+      "title",
+      "description",
+      "date",
+      "tags",
+      "cover",
+      "coverAlt",
+      "featured",
+      "path",
+    )
+    .all();
   return (result ?? []) as PostItem[];
 });
 

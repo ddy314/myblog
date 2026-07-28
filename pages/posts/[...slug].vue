@@ -26,7 +26,9 @@ if (!post.value) {
 
 // Compute post index for station code
 const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
-  const result = await queryCollection("posts").all();
+  const result = await queryCollection("posts")
+    .select("title", "date", "path")
+    .all();
   return sortPosts((result ?? []) as PostItem[]);
 });
 
@@ -195,7 +197,10 @@ const nextCode = computed(() => {
 const progressPercent = computed(() => `${Math.round(progress.value * 100)}%`);
 
 const description = computed(() =>
-  normalizeMetaDescription(post.value?.description, config.public.siteDescription),
+  normalizeMetaDescription(
+    post.value?.description,
+    config.public.siteDescription,
+  ),
 );
 
 const canonicalUrl = computed(() =>
@@ -221,20 +226,20 @@ useHead(() => ({
     : [],
 }));
 
-useSeoMeta(() => ({
-  title: post.value?.title,
-  description: description.value,
-  articlePublishedTime: post.value?.date,
-  articleTag: post.value?.tags,
-  ogTitle: post.value?.title,
-  ogDescription: description.value,
+useSeoMeta({
+  title: () => post.value?.title,
+  description: () => description.value,
+  articlePublishedTime: () => post.value?.date,
+  articleTag: () => post.value?.tags,
+  ogTitle: () => post.value?.title,
+  ogDescription: () => description.value,
   ogType: "article",
-  ogUrl: canonicalUrl.value || undefined,
-  ogImage: socialImage.value || undefined,
-  twitterTitle: post.value?.title,
-  twitterDescription: description.value,
-  twitterImage: socialImage.value || undefined,
-}));
+  ogUrl: () => canonicalUrl.value || undefined,
+  ogImage: () => socialImage.value || undefined,
+  twitterTitle: () => post.value?.title,
+  twitterDescription: () => description.value,
+  twitterImage: () => socialImage.value || undefined,
+});
 </script>
 
 <template>
@@ -279,7 +284,7 @@ useSeoMeta(() => ({
       </div>
 
       <h1
-        class="mt-4 w-full font-serif text-[2.625rem] font-medium leading-[1.14] tracking-[-0.03em] text-ink sm:text-[3.25rem]"
+        class="mt-4 w-full break-words font-serif text-[2.125rem] font-medium leading-[1.16] tracking-[-0.03em] text-ink sm:text-[3.25rem]"
       >
         {{ post?.title }}
       </h1>
@@ -321,9 +326,9 @@ useSeoMeta(() => ({
     <!-- Content -->
     <div class="enter enter-d3 mx-auto mt-10 max-w-layout">
       <div
-        class="grid gap-10 xl:grid-cols-[14.75rem_minmax(0,44rem)] xl:items-start xl:gap-12"
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[14.75rem_minmax(0,44rem)] xl:items-start xl:gap-12"
       >
-        <aside class="order-1 xl:sticky xl:top-[6.5rem]">
+        <aside class="order-1 min-w-0 xl:sticky xl:top-[6.5rem]">
           <PostsReadingBookmark
             :progress="progress"
             :progress-percent="progressPercent"
@@ -335,7 +340,7 @@ useSeoMeta(() => ({
 
         <div
           ref="articleContent"
-          class="order-2 mx-auto w-full max-w-reading xl:max-w-none"
+          class="order-2 mx-auto min-w-0 w-full max-w-reading xl:max-w-none"
         >
           <div class="article-prose">
             <ContentRenderer v-if="post" :value="post" />

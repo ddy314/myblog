@@ -19,6 +19,8 @@ const assetPath = useAssetPath();
       :src="assetPath(props.src)"
       :alt="props.alt || ''"
       class="prose-media__image"
+      loading="lazy"
+      decoding="async"
     />
     <figcaption v-if="props.title || props.alt" class="prose-media__caption">
       {{ props.title || props.alt }}

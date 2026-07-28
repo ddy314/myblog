@@ -37,10 +37,7 @@ const paddedIndex = computed(() =>
           :alt="post.coverAlt || ''"
           class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
         />
-        <div
-          v-else
-          class="flex h-full w-full items-center justify-center"
-        >
+        <div v-else class="flex h-full w-full items-center justify-center">
           <span class="font-mono text-2xl font-medium text-ink-subtle/20">
             {{ initials }}
           </span>
@@ -51,16 +48,14 @@ const paddedIndex = computed(() =>
     <div class="flex min-w-0 flex-col justify-center">
       <div class="flex flex-wrap items-center gap-2">
         <span class="meta-mono">{{ formatPostDate(post.date) }}</span>
-        <span
-          v-for="tag in post.tags.slice(0, 2)"
-          :key="tag"
-          class="tag-label"
-        >
+        <span v-for="tag in post.tags.slice(0, 2)" :key="tag" class="tag-label">
           #{{ tag }}
         </span>
       </div>
 
-      <h2 class="mt-3 text-[1.5rem] font-semibold leading-tight tracking-tight text-ink">
+      <h2
+        class="mt-3 text-[1.5rem] font-semibold leading-tight tracking-tight text-ink"
+      >
         <NuxtLink
           :to="postPath"
           class="text-ink no-underline transition-colors duration-200 hover:text-accent"
@@ -69,7 +64,9 @@ const paddedIndex = computed(() =>
         </NuxtLink>
       </h2>
 
-      <p class="mt-3 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-soft">
+      <p
+        class="mt-3 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-soft"
+      >
         {{ post.description || "这是一篇尚未添加摘要的文章。" }}
       </p>
 
@@ -78,9 +75,17 @@ const paddedIndex = computed(() =>
           阅读全文
           <svg
             class="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5"
-            viewBox="0 0 16 16" fill="none" aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
           >
-            <path d="M6.5 3.5L11 8L6.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M6.5 3.5L11 8L6.5 12.5"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </NuxtLink>
       </div>
@@ -90,7 +95,7 @@ const paddedIndex = computed(() =>
   <!-- List variant: compact row with index number -->
   <article
     v-else
-    class="card-row group flex items-baseline gap-4 border-b border-outline py-3.5"
+    class="card-row group flex min-w-0 items-baseline gap-4 border-b border-outline py-3.5"
   >
     <span
       v-if="paddedIndex"
@@ -99,7 +104,9 @@ const paddedIndex = computed(() =>
       {{ paddedIndex }}
     </span>
 
-    <div class="flex min-w-0 flex-1 items-baseline justify-between gap-4">
+    <div
+      class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+    >
       <div class="flex min-w-0 items-baseline gap-3">
         <h2 class="truncate text-[0.9375rem] font-medium text-ink">
           <NuxtLink
