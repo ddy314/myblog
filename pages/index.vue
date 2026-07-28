@@ -4,7 +4,18 @@ import { resolvePostPath, sortPosts } from "~/utils/posts";
 import { joinSiteUrl, normalizeMetaDescription } from "~/utils/seo";
 
 const { data: homePosts } = await useAsyncData("home-posts", async () => {
-  const result = await queryCollection("posts").all();
+  const result = await queryCollection("posts")
+    .select(
+      "title",
+      "description",
+      "date",
+      "tags",
+      "cover",
+      "coverAlt",
+      "featured",
+      "path",
+    )
+    .all();
   return sortPosts((result ?? []) as PostItem[]);
 });
 
@@ -31,7 +42,11 @@ const description = normalizeMetaDescription(
   featuredPost.value?.description,
   config.public.siteDescription,
 );
-const canonicalUrl = joinSiteUrl(config.public.siteUrl, route.path, config.app.baseURL);
+const canonicalUrl = joinSiteUrl(
+  config.public.siteUrl,
+  route.path,
+  config.app.baseURL,
+);
 const socialImage = joinSiteUrl(
   config.public.siteUrl,
   featuredPost.value?.cover || "/images/profile/avatar.jpg",
@@ -72,7 +87,9 @@ useSeoMeta({
             <span class="station-code">H—01</span>
             <p class="eyebrow-label">首页</p>
           </div>
-          <h1 class="mt-5 text-[1.75rem] font-semibold tracking-tight text-ink sm:text-[2.125rem]">
+          <h1
+            class="mt-5 text-[1.75rem] font-semibold tracking-tight text-ink sm:text-[2.125rem]"
+          >
             夏的个人博客
           </h1>
           <blockquote class="home-quote mt-7">
@@ -84,22 +101,37 @@ useSeoMeta({
             </footer>
           </blockquote>
           <div class="mt-7 flex flex-wrap items-center gap-5">
-            <NuxtLink v-if="featuredPost" :to="resolvePostPath(featuredPost)" class="action-link group/link">
+            <NuxtLink
+              v-if="featuredPost"
+              :to="resolvePostPath(featuredPost)"
+              class="action-link group/link"
+            >
               阅读精选
-              <svg class="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5"
-                viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M6.5 3.5L11 8L6.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                  stroke-linejoin="round" />
+              <svg
+                class="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6.5 3.5L11 8L6.5 12.5"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
               </svg>
             </NuxtLink>
-            <NuxtLink to="/about" class="action-link">
-              关于我
-            </NuxtLink>
+            <NuxtLink to="/about" class="action-link"> 关于我 </NuxtLink>
           </div>
         </div>
 
         <div class="enter enter-d1 home-marker">
-          <img :src="assetPath('/images/profile/avatar.jpg')" alt="夏的头像" class="home-marker__avatar" />
+          <img
+            :src="assetPath('/images/profile/avatar.jpg')"
+            alt="夏的头像"
+            class="home-marker__avatar"
+          />
           <div class="home-marker__copy">
             <span class="eyebrow-label">Author</span>
             <span class="home-marker__name">夏</span>
@@ -137,13 +169,18 @@ useSeoMeta({
 
         <div class="mt-3">
           <div v-if="recentPosts.length">
-            <PostsCard v-for="(post, i) in recentPosts" :key="resolvePostPath(post)" :post="post" :index="i + 1"
-              variant="list" class="enter" :class="`enter-d${Math.min(i + 4, 6)}`" />
+            <PostsCard
+              v-for="(post, i) in recentPosts"
+              :key="resolvePostPath(post)"
+              :post="post"
+              :index="i + 1"
+              variant="list"
+              class="enter"
+              :class="`enter-d${Math.min(i + 4, 6)}`"
+            />
           </div>
 
-          <p v-else class="py-8 text-sm text-ink-subtle">
-            暂无更多文章。
-          </p>
+          <p v-else class="py-8 text-sm text-ink-subtle">暂无更多文章。</p>
         </div>
       </section>
 

@@ -1,49 +1,14 @@
 @import "katex/dist/katex.min.css";
-
-@font-face {
-  font-family: "Noto Sans SC";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-400-normal.woff2")
-    format("woff2");
-}
-
-@font-face {
-  font-family: "Noto Sans SC";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url("@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff2")
-    format("woff2");
-}
-
-@font-face {
-  font-family: "Noto Sans SC";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url("@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-600-normal.woff2")
-    format("woff2");
-}
-
-@font-face {
-  font-family: "Noto Serif SC";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-400-normal.woff2")
-    format("woff2");
-}
-
-@font-face {
-  font-family: "Noto Serif SC";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url("@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-500-normal.woff2")
-    format("woff2");
-}
+/*
+ * Keep the tuned Noto families and weights, but use Fontsource's
+ * unicode-range slices. Browsers now fetch only the glyph chunks a page uses
+ * instead of five 1–1.5 MiB aggregate CJK files on every first visit.
+ */
+@import "@fontsource/noto-sans-sc/400.css";
+@import "@fontsource/noto-sans-sc/500.css";
+@import "@fontsource/noto-sans-sc/600.css";
+@import "@fontsource/noto-serif-sc/400.css";
+@import "@fontsource/noto-serif-sc/500.css";
 
 @font-face {
   font-family: "JetBrains Mono";
@@ -391,7 +356,7 @@
   /* ── Prose (article body) ── */
 
   .article-prose {
-    @apply prose prose-journal max-w-none font-reading;
+    @apply prose prose-journal min-w-0 max-w-none font-reading;
   }
 
   .article-prose > :first-child {
@@ -462,7 +427,7 @@
   }
 
   .prose-code-frame {
-    @apply my-8 overflow-hidden rounded-lg border border-outline bg-surface;
+    @apply my-8 max-w-full overflow-hidden rounded-lg border border-outline bg-surface;
   }
 
   .prose-code-frame__header {
@@ -503,7 +468,7 @@
   }
 
   .prose-table-wrap {
-    @apply my-8 overflow-x-auto rounded-lg border border-outline bg-surface;
+    @apply my-8 max-w-full overflow-x-auto rounded-lg border border-outline bg-surface;
   }
 
   .prose-table-wrap table {
@@ -749,22 +714,17 @@
 
   .mdc-callout,
   .mdc-key-points {
-    @apply my-8 overflow-hidden rounded-lg border bg-surface;
+    @apply my-8 max-w-full;
   }
 
   .mdc-callout {
-    border-color: var(--callout-border, rgb(var(--outline-rgb)));
-    background: linear-gradient(
-        180deg,
-        var(--callout-tint, rgba(var(--surface-muted-rgb) / 0.6)) 0%,
-        rgba(var(--surface-rgb) / 0) 100%
-      ),
-      rgb(var(--surface-rgb));
+    border-left: 2px solid var(--callout-accent, var(--zone-color));
+    background: transparent;
   }
 
   .mdc-callout__header,
   .mdc-key-points__header {
-    @apply flex items-center gap-3 px-5 pt-5;
+    @apply flex items-center gap-3 px-4 pt-1;
   }
 
   .mdc-callout__indicator,
@@ -774,6 +734,10 @@
     border-radius: 9999px;
     background: var(--callout-accent, var(--zone-color));
     flex-shrink: 0;
+  }
+
+  .mdc-callout__indicator {
+    display: none;
   }
 
   .mdc-callout__meta,
@@ -788,7 +752,7 @@
 
   .mdc-callout__body,
   .mdc-key-points__body {
-    @apply px-5 pb-5 pt-3;
+    @apply px-4 pb-1 pt-3;
   }
 
   .mdc-richtext p {
@@ -860,31 +824,31 @@
   }
 
   .mdc-callout[data-tone="accent"] {
-    --callout-border: rgba(var(--accent-rgb) / 0.22);
     --callout-accent: rgb(var(--accent-rgb));
-    --callout-tint: rgba(var(--accent-rgb) / 0.08);
   }
 
   .mdc-callout[data-tone="info"] {
-    --callout-border: rgba(63, 100, 116, 0.22);
     --callout-accent: #3f6474;
-    --callout-tint: rgba(63, 100, 116, 0.08);
   }
 
   .mdc-callout[data-tone="warning"] {
-    --callout-border: rgba(154, 90, 22, 0.24);
     --callout-accent: #9a5a16;
-    --callout-tint: rgba(154, 90, 22, 0.1);
   }
 
   .mdc-callout[data-tone="neutral"] {
-    --callout-border: rgb(var(--outline-rgb));
     --callout-accent: var(--zone-color);
-    --callout-tint: rgba(var(--surface-muted-rgb) / 0.6);
   }
 
   .mdc-key-points {
-    @apply border-outline bg-white;
+    @apply border-y border-outline bg-transparent py-5;
+  }
+
+  .mdc-key-points__header {
+    @apply px-0 pt-0;
+  }
+
+  .mdc-key-points__body {
+    @apply px-0 pb-0;
   }
 
   .mdc-section-break {

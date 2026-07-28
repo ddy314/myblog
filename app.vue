@@ -1,10 +1,18 @@
 <script setup lang="ts">
 const config = useRuntimeConfig();
+const assetPath = useAssetPath();
 
 useHead({
   htmlAttrs: {
     lang: "zh-CN",
   },
+  link: [
+    {
+      rel: "icon",
+      type: "image/svg+xml",
+      href: assetPath("/images/avatar.svg"),
+    },
+  ],
   titleTemplate: (titleChunk) => {
     if (!titleChunk) {
       return config.public.siteName;

@@ -1,10 +1,19 @@
+import { resolve } from "node:path";
+
 import { defineCollection, defineContentConfig, z } from "@nuxt/content";
+
+const contentRoot =
+  process.env.BLOG_CONTENT_DIR || resolve(process.cwd(), "../myblog-content");
 
 export default defineContentConfig({
   collections: {
     posts: defineCollection({
       type: "page",
-      source: "posts/*.md",
+      source: {
+        cwd: contentRoot,
+        include: "posts/**/index.md",
+        prefix: "/posts",
+      },
       schema: z.object({
         title: z.string(),
         description: z.string().optional(),

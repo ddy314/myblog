@@ -21,13 +21,13 @@ const { zone } = useRouteZone();
 
 <template>
   <section
-    class="grid gap-10 lg:grid-cols-[13rem_minmax(0,1fr)]"
+    class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10"
     aria-label="文章列表"
   >
-    <aside class="enter lg:sticky lg:top-24 lg:self-start">
+    <aside class="enter min-w-0 lg:sticky lg:top-24 lg:self-start">
       <div
         class="mb-4 h-[3px] w-12 rounded-sm"
-        style="background: var(--zone-color);"
+        style="background: var(--zone-color)"
         aria-hidden="true"
       />
       <PostsFilterBar
@@ -39,15 +39,17 @@ const { zone } = useRouteZone();
       />
     </aside>
 
-    <div>
-      <div class="enter enter-d1 flex items-center justify-between gap-4 border-b border-outline pb-4">
-        <div class="flex items-center gap-3">
+    <div class="min-w-0">
+      <div
+        class="enter enter-d1 flex min-w-0 flex-col items-stretch gap-4 border-b border-outline pb-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div class="flex min-w-0 items-center gap-3">
           <span class="station-code">{{ zone.code }}</span>
           <h1 class="text-xl font-semibold tracking-tight text-ink">
             全部文章
           </h1>
         </div>
-        <div class="w-full max-w-[16rem]">
+        <div class="w-full sm:max-w-[16rem]">
           <PostsSearchField
             :model-value="searchQuery"
             @update:model-value="emit('update:searchQuery', $event)"
@@ -67,10 +69,7 @@ const { zone } = useRouteZone();
         />
       </div>
 
-      <p
-        v-else
-        class="py-12 text-center text-sm text-ink-subtle"
-      >
+      <p v-else class="py-12 text-center text-sm text-ink-subtle">
         没有找到匹配的文章。
       </p>
     </div>
