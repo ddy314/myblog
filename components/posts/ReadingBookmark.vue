@@ -20,6 +20,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null);
 const userToggledState = ref(new Map<string, boolean>());
+const mobileOpen = ref(false);
 
 const groups = computed<TocGroup[]>(() => {
   const grouped: TocGroup[] = [];
@@ -68,6 +69,11 @@ function toggleGroup(id: string) {
   userToggledState.value.set(id, !currentState);
 }
 
+function jumpTo(id: string) {
+  emit("jump", id);
+  mobileOpen.value = false;
+}
+
 watch(groups, (nextGroups) => {
   const nextIds = new Set(nextGroups.map((group) => group.id));
   userToggledState.value.forEach((_, id) => {
@@ -112,7 +118,11 @@ function formatGroupIndex(index: number) {
 </script>
 
 <template>
-  <nav class="post-bookmark" aria-label="文章书签">
+  <nav
+    class="post-bookmark"
+    :class="{ 'is-open': mobileOpen }"
+    aria-label="文章书签"
+  >
     <div class="post-bookmark__header">
       <div class="post-bookmark__header-split">
         <div class="post-bookmark__header-copy">
@@ -120,6 +130,23 @@ function formatGroupIndex(index: number) {
           <p class="post-bookmark__summary">{{ sectionCount }} 章</p>
         </div>
         <span class="post-bookmark__percent">{{ progressPercent }}</span>
+        <button
+          type="button"
+          class="post-bookmark__mobile-toggle"
+          :aria-expanded="mobileOpen"
+          @click="mobileOpen = !mobileOpen"
+        >
+          {{ mobileOpen ? "收起" : "目录" }}
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M5 6.5L8 9.5L11 6.5"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </div>
 
       <div class="post-bookmark__progress" aria-hidden="true">
@@ -142,7 +169,7 @@ function formatGroupIndex(index: number) {
             }"
             :aria-current="activeGroupId === group.id ? 'location' : undefined"
             :title="group.text"
-            @click="emit('jump', group.id)"
+            @click="jumpTo(group.id)"
           >
             <span class="post-bookmark__group-index">{{
               formatGroupIndex(group.index)
@@ -206,7 +233,7 @@ function formatGroupIndex(index: number) {
               :class="{ 'is-active': activeId === child.id }"
               :aria-current="activeId === child.id ? 'location' : undefined"
               :title="child.text"
-              @click="emit('jump', child.id)"
+              @click="jumpTo(child.id)"
             >
               <span
                 class="post-bookmark__child-indent"
@@ -257,6 +284,10 @@ function formatGroupIndex(index: number) {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.post-bookmark__mobile-toggle {
+  display: none;
 }
 
 .post-bookmark__header-copy {
@@ -551,6 +582,32 @@ function formatGroupIndex(index: number) {
 
   .post-bookmark__groups {
     max-height: 15rem;
+  }
+
+  .post-bookmark__mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--zone-color);
+  }
+
+  .post-bookmark__mobile-toggle svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    transition: transform 0.2s ease;
+  }
+
+  .post-bookmark.is-open .post-bookmark__mobile-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  .post-bookmark:not(.is-open) .post-bookmark__groups,
+  .post-bookmark:not(.is-open) .post-bookmark__empty,
+  .post-bookmark:not(.is-open) .post-bookmark__back {
+    display: none;
   }
 }
 </style>

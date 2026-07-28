@@ -1,12 +1,11 @@
-# Nuxt + Nuxt Content Blog
+# 夏的个人博客
 
-最小可用博客模板，目标是：
+基于 Nuxt Content 的静态个人博客。网站代码与文章内容已经分开：
 
-- 首页显示文章列表
-- 点击进入文章详情页
-- 正常渲染 Markdown 内容
-- 可直接部署到 GitHub Pages
-- 文章排版可复用、可扩展，而不是每篇手写样式
+- 本仓库负责页面、样式、内容组件和 GitHub Pages 部署
+- [`ddy314/myblog-content`](https://github.com/ddy314/myblog-content) 负责文章与原始图片
+- 内容仓库每次推送都会触发网站重新构建
+- 构建时压缩发布用图片，原图不改写、不删除
 
 ## 本地开发
 
@@ -15,7 +14,11 @@ npm install
 npm run dev
 ```
 
-首次安装后会自动把 Git hooks 指向仓库内的 `.githooks/`。
+默认从同级目录 `../myblog-content` 读取文章。也可以显式指定：
+
+```bash
+BLOG_CONTENT_DIR=/absolute/path/to/myblog-content npm run dev
+```
 
 ## 构建静态站点
 
@@ -25,16 +28,24 @@ npm run build
 
 生成产物目录：`.output/public`
 
-## 内容目录
+## 内容来源
 
-文章写在 `content/posts/*.md`，示例 frontmatter：
+文章写在内容仓库的 `posts/<slug>/index.md`，示例 frontmatter：
 
 ```md
 ---
 title: 文章标题
 description: 文章描述
 date: 2026-03-17
+tags:
+  - 随笔
 ---
+```
+
+图片放在同一篇文章的 `images/` 目录，Markdown 中使用：
+
+```md
+![示意图](/posts/my-post/images/diagram.png)
 ```
 
 ## 写作系统
@@ -112,47 +123,17 @@ date: 2026-03-17
 - 每个大章节结尾用 `::key-points` 收束
 - 中段切换话题时优先用 `::section-break`，少用连续空白和硬插图
 
-## 本地图片提交流程
+## 发布流程
 
-平时先把图片丢进不纳入 Git 跟踪的目录：
+日常写作只需要在内容仓库中完成：
 
-```text
-public/images-local/
-```
+1. 新建或修改 `posts/<slug>/index.md`
+2. 把原始图片放进 `posts/<slug>/images/`
+3. 提交并推送内容仓库
+4. 内容仓库通过 `repository_dispatch` 触发本仓库部署
 
-在文章里直接写这个本地地址：
-
-```md
-![示意图](/images-local/posts/my-post/hero.jpg)
-```
-
-提交时会触发 `pre-commit` hook，自动完成这几件事：
-
-- 扫描 `content/` 下暂存的 Markdown、Vue 和常见文本文件
-- 找出其中的 `/images-local/...` 链接
-- 用 `sharp` 压缩图片并输出到受 Git 跟踪的目录 `public/images/auto/`
-- 把文档里的链接改写成 `/images/auto/...`
-- 压缩成功后删除本地的原始大图
-- 自动把改写后的文档和新图片重新加入暂存区
-
-例如：
-
-```md
-![示意图](/images-local/posts/my-post/hero.jpg)
-```
-
-会在提交前改成：
-
-```md
-![示意图](/images/auto/posts/my-post/hero.webp)
-```
-
-如果你手动 clone 了仓库但还没跑过安装脚本，也可以手动执行：
-
-```bash
-npm run setup:hooks
-```
+网站仓库还有每 6 小时一次的兜底构建，避免偶发通知失败。发布构建会把图片优化到 `.generated/content-public/`，此目录不会进入 Git。
 
 ## 回归检查
 
-`content/posts/markdown-check.md` 已经补成排版系统示例文，可以作为后续样式调整的回归页面。
+内容仓库中的 `posts/markdown-check/index.md` 是排版系统示例文，可作为后续样式调整的回归页面。

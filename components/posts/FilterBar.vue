@@ -14,7 +14,10 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="space-y-6" aria-label="筛选与排序">
+  <section
+    class="grid min-w-0 gap-5 sm:grid-cols-[11rem_minmax(0,1fr)] lg:block lg:space-y-6"
+    aria-label="筛选与排序"
+  >
     <label class="grid gap-2 border-b border-outline pb-5">
       <span class="field-label">排序</span>
       <select
@@ -37,7 +40,9 @@ const emit = defineEmits<{
     <div class="space-y-2.5">
       <p class="field-label">分类</p>
 
-      <div class="flex flex-col items-start gap-2">
+      <div
+        class="flex flex-wrap items-center gap-x-5 gap-y-2 lg:flex-col lg:items-start lg:gap-2"
+      >
         <button
           class="chip-control"
           :class="{ 'chip-control-active': selectedTag === 'all' }"

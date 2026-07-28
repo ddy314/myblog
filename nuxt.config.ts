@@ -1,5 +1,12 @@
+import { resolve } from "node:path";
+
 import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
+
+const generatedContentPublicDir = resolve(
+  process.cwd(),
+  ".generated/content-public",
+);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-03-19",
@@ -14,6 +21,9 @@ export default defineNuxtConfig({
     },
   },
   content: {
+    experimental: {
+      sqliteConnector: "native",
+    },
     build: {
       markdown: {
         remarkPlugins: {
@@ -40,6 +50,13 @@ export default defineNuxtConfig({
   },
   nitro: {
     preset: "static",
+    publicAssets: [
+      {
+        dir: generatedContentPublicDir,
+        baseURL: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      },
+    ],
     prerender: {
       routes: ["/robots.txt", "/sitemap.xml"],
     },
