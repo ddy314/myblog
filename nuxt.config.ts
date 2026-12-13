@@ -58,7 +58,7 @@ export default defineNuxtConfig({
       },
     ],
     prerender: {
-      routes: ["/robots.txt", "/sitemap.xml"],
+      routes: ["/robots.txt", "/sitemap.xml", "/codex-2026"],
     },
   },
 });

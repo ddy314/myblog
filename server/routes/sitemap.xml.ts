@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   const siteUrl = config.public.siteUrl;
   const baseURL = config.app.baseURL;
 
-  const staticEntries: SitemapEntry[] = ["/", "/posts", "/about"]
+  const staticEntries: SitemapEntry[] = ["/", "/posts", "/codex-2026", "/about"]
     .map((pathname) => ({
       loc: joinSiteUrl(siteUrl, pathname, baseURL),
     }))

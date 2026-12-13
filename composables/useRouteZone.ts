@@ -24,6 +24,12 @@ const ZONES: Record<string, Omit<RouteZone, "code"> & { codePrefix: string }> = 
     label: "关于",
     color: "#6d5c4c",
   },
+  codex: {
+    id: "Y",
+    codePrefix: "Y",
+    label: "2026",
+    color: "#475d52",
+  },
 };
 
 export function formatStationCode(id: string, index: number) {
@@ -42,6 +48,10 @@ export function useRouteZone(postIndex?: Ref<number> | number) {
 
     if (path === "/about") {
       return { ...ZONES.about, code: formatStationCode("A", 1) };
+    }
+
+    if (path === "/codex-2026" || path === "/codex-2026/") {
+      return { ...ZONES.codex, code: formatStationCode("Y", 26) };
     }
 
     if (path === "/posts" || path === "/posts/") {

@@ -4,6 +4,7 @@ const { zone } = useRouteZone();
 const links = [
   { label: "首页", to: "/" },
   { label: "文章", to: "/posts" },
+  { label: "2026", to: "/codex-2026" },
   { label: "关于", to: "/about" },
 ];
 </script>

@@ -122,6 +122,7 @@ useSeoMeta({
                 />
               </svg>
             </NuxtLink>
+            <NuxtLink to="/codex-2026" class="action-link"> 2026 年度报告 </NuxtLink>
             <NuxtLink to="/about" class="action-link"> 关于我 </NuxtLink>
           </div>
         </div>
