@@ -87,9 +87,13 @@ watch(groups, (nextGroups) => {
 watch(
   () => props.activeId,
   async (newId) => {
-    if (!newId || !containerRef.value) return;
+    if (!newId || !containerRef.value || !import.meta.client) return;
     await nextTick();
-    const activeEl = containerRef.value.querySelector(`[data-id="${newId}"]`);
+    const safeId =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(newId)
+        : newId.replace(/["\\]/g, "\\$&");
+    const activeEl = containerRef.value.querySelector(`[data-id="${safeId}"]`);
     if (activeEl) {
       const containerRect = containerRef.value.getBoundingClientRect();
       const elRect = activeEl.getBoundingClientRect();
@@ -111,6 +115,17 @@ watch(
     }
   },
 );
+
+function scrollToTop() {
+  if (!import.meta.client) return;
+  const reduced = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  window.scrollTo({
+    top: 0,
+    behavior: reduced ? "auto" : "smooth",
+  });
+}
 
 function formatGroupIndex(index: number) {
   return String(index).padStart(2, "0");
@@ -217,39 +232,44 @@ function formatGroupIndex(index: number) {
           </button>
         </div>
 
-        <ul
-          v-show="group.children.length && isGroupExpanded(group.id)"
-          class="post-bookmark__children"
+        <div
+          v-if="group.children.length"
+          class="post-bookmark__children-collapse"
+          :class="{ 'is-open': isGroupExpanded(group.id) }"
         >
-          <li
-            v-for="child in group.children"
-            :key="child.id"
-            class="post-bookmark__child-row"
-            :data-id="child.id"
-          >
-            <button
-              type="button"
-              class="post-bookmark__child-button"
-              :class="{ 'is-active': activeId === child.id }"
-              :aria-current="activeId === child.id ? 'location' : undefined"
-              :title="child.text"
-              @click="jumpTo(child.id)"
-            >
-              <span
-                class="post-bookmark__child-indent"
-                aria-hidden="true"
-              ></span>
-              <div class="post-bookmark__node-container">
-                <span
-                  class="post-bookmark__child-node"
+          <div class="post-bookmark__children-inner">
+            <ul class="post-bookmark__children">
+              <li
+                v-for="child in group.children"
+                :key="child.id"
+                class="post-bookmark__child-row"
+                :data-id="child.id"
+              >
+                <button
+                  type="button"
+                  class="post-bookmark__child-button"
                   :class="{ 'is-active': activeId === child.id }"
-                  aria-hidden="true"
-                />
-              </div>
-              <span class="post-bookmark__child-text">{{ child.text }}</span>
-            </button>
-          </li>
-        </ul>
+                  :aria-current="activeId === child.id ? 'location' : undefined"
+                  :title="child.text"
+                  @click="jumpTo(child.id)"
+                >
+                  <span
+                    class="post-bookmark__child-indent"
+                    aria-hidden="true"
+                  ></span>
+                  <div class="post-bookmark__node-container">
+                    <span
+                      class="post-bookmark__child-node"
+                      :class="{ 'is-active': activeId === child.id }"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <span class="post-bookmark__child-text">{{ child.text }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
       </li>
     </ol>
 
@@ -260,7 +280,17 @@ function formatGroupIndex(index: number) {
       </p>
     </div>
 
-    <NuxtLink to="/posts" class="post-bookmark__back">返回阅读线</NuxtLink>
+    <div class="post-bookmark__actions">
+      <NuxtLink to="/posts" class="post-bookmark__back">返回阅读线</NuxtLink>
+      <button
+        type="button"
+        class="post-bookmark__top"
+        aria-label="回到顶部"
+        @click="scrollToTop"
+      >
+        ↑ 顶部
+      </button>
+    </div>
   </nav>
 </template>
 
@@ -523,6 +553,24 @@ function formatGroupIndex(index: number) {
   transition: transform 0.2s ease;
 }
 
+.post-bookmark__children-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.post-bookmark__children-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.post-bookmark__children-inner {
+  overflow: hidden;
+}
+
 .post-bookmark__children {
   display: flex;
   flex-direction: column;
@@ -549,11 +597,17 @@ function formatGroupIndex(index: number) {
   color: rgb(var(--ink-soft-rgb));
 }
 
+.post-bookmark__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .post-bookmark__back {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  align-self: flex-start;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.68rem;
   letter-spacing: 0.12em;
@@ -571,6 +625,17 @@ function formatGroupIndex(index: number) {
 
 .post-bookmark__back:hover {
   color: rgb(var(--ink-rgb));
+}
+
+.post-bookmark__top {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: rgb(var(--ink-subtle-rgb));
+}
+
+.post-bookmark__top:hover {
+  color: var(--zone-color);
 }
 
 @media (max-width: 1279px) {
@@ -606,7 +671,7 @@ function formatGroupIndex(index: number) {
 
   .post-bookmark:not(.is-open) .post-bookmark__groups,
   .post-bookmark:not(.is-open) .post-bookmark__empty,
-  .post-bookmark:not(.is-open) .post-bookmark__back {
+  .post-bookmark:not(.is-open) .post-bookmark__actions {
     display: none;
   }
 }

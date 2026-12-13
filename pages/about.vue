@@ -3,6 +3,10 @@ import { formatStationCode } from "~/composables/useRouteZone";
 import { joinSiteUrl } from "~/utils/seo";
 
 const { zone } = useRouteZone();
+const { goBackOrTo, previousRoute } = useNavigationHistory();
+const backLabel = computed(() =>
+  previousRoute.value?.path === "/posts" ? "返回文章" : "返回首页",
+);
 const assetPath = useAssetPath();
 const route = useRoute();
 const config = useRuntimeConfig();
@@ -42,7 +46,31 @@ useSeoMeta({
 
 <template>
   <article class="mx-auto w-full max-w-reading">
-    <header class="enter flex items-start gap-6 border-b border-outline pb-8">
+    <div class="enter mb-6">
+      <button
+        type="button"
+        class="action-link group/back"
+        @click="goBackOrTo('/')"
+      >
+        <svg
+          class="h-3.5 w-3.5 transition-transform duration-200 group-hover/back:-translate-x-0.5"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M9.5 3.5L5 8L9.5 12.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ backLabel }}
+      </button>
+    </div>
+
+    <header class="enter enter-d1 flex items-start gap-6 border-b border-outline pb-8">
       <div class="relative shrink-0">
         <div class="absolute -right-1 -top-1 h-16 w-16 rounded-lg border border-[color:var(--zone-color)] opacity-20"
           aria-hidden="true" />

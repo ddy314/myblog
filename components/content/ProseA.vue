@@ -9,6 +9,15 @@ const isExternal = computed(() =>
   Boolean(props.href && /^(https?:)?\/\//.test(props.href)),
 );
 
+const isInternalRoute = computed(() =>
+  Boolean(
+    props.href &&
+      props.href.startsWith("/") &&
+      !props.href.startsWith("//") &&
+      !props.target,
+  ),
+);
+
 const resolvedRel = computed(() => {
   if (!isExternal.value) {
     return props.rel;
@@ -30,7 +39,16 @@ const resolvedTarget = computed(() => {
 </script>
 
 <template>
+  <NuxtLink
+    v-if="isInternalRoute"
+    v-bind="$attrs"
+    :to="href!"
+    class="prose-link"
+  >
+    <slot mdc-unwrap="p" />
+  </NuxtLink>
   <a
+    v-else
     v-bind="$attrs"
     :href="href"
     :target="resolvedTarget"

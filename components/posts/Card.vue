@@ -46,11 +46,16 @@ const paddedIndex = computed(() =>
     </NuxtLink>
 
     <div class="flex min-w-0 flex-col justify-center">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
         <span class="meta-mono">{{ formatPostDate(post.date) }}</span>
-        <span v-for="tag in post.tags.slice(0, 2)" :key="tag" class="tag-label">
+        <NuxtLink
+          v-for="tag in post.tags.slice(0, 2)"
+          :key="tag"
+          :to="{ path: '/posts', query: { tag } }"
+          class="tag-label relative z-10 transition-colors hover:text-accent"
+        >
           #{{ tag }}
-        </span>
+        </NuxtLink>
       </div>
 
       <h2
@@ -92,10 +97,10 @@ const paddedIndex = computed(() =>
     </div>
   </article>
 
-  <!-- List variant: compact row with index number -->
+  <!-- List variant: full-row click target with subtle title glide -->
   <article
     v-else
-    class="card-row group flex min-w-0 items-baseline gap-4 border-b border-outline py-3.5"
+    class="card-row group relative flex min-w-0 items-baseline gap-4 border-b border-outline py-3.5 transition-colors hover:bg-surface/60"
   >
     <span
       v-if="paddedIndex"
@@ -108,21 +113,24 @@ const paddedIndex = computed(() =>
       class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
     >
       <div class="flex min-w-0 items-baseline gap-3">
-        <h2 class="truncate text-[0.9375rem] font-medium text-ink">
+        <h2
+          class="truncate text-[0.9375rem] font-medium text-ink transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+        >
           <NuxtLink
             :to="postPath"
-            class="text-ink no-underline transition-colors duration-200 group-hover:text-accent"
+            class="text-ink no-underline transition-colors duration-200 after:absolute after:inset-0 after:content-[''] group-hover:text-accent"
           >
             {{ post.title }}
           </NuxtLink>
         </h2>
-        <span
+        <NuxtLink
           v-for="tag in post.tags.slice(0, 1)"
           :key="tag"
-          class="hidden shrink-0 tag-label sm:inline"
+          :to="{ path: '/posts', query: { tag } }"
+          class="tag-label relative z-10 hidden shrink-0 transition-colors hover:text-accent sm:inline"
         >
           #{{ tag }}
-        </span>
+        </NuxtLink>
       </div>
 
       <span class="shrink-0 meta-mono">

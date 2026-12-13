@@ -1,5 +1,35 @@
 <script setup lang="ts">
-const { zone } = useRouteZone();
+import type { PostItem } from "~/utils/posts";
+import { resolvePostPath, sortPosts } from "~/utils/posts";
+
+const route = useRoute();
+
+const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
+  const result = await queryCollection("posts")
+    .select("title", "date", "path")
+    .all();
+  return sortPosts((result ?? []) as PostItem[]);
+});
+
+const layoutPostIndex = computed(() => {
+  const path = normalizeRoutePath(route.path);
+  if (!path.startsWith("/posts/") || !allPosts.value) return 1;
+  const idx = allPosts.value.findIndex(
+    (p) => normalizeRoutePath(resolvePostPath(p)) === path,
+  );
+  return idx >= 0 ? idx + 1 : 1;
+});
+
+watchEffect(() => {
+  const path = normalizeRoutePath(route.path);
+  if (path.startsWith("/posts/")) {
+    setActivePostIndex(layoutPostIndex.value);
+  } else {
+    setActivePostIndex(null);
+  }
+});
+
+const { zone } = useRouteZone(layoutPostIndex);
 </script>
 
 <template>
@@ -20,5 +50,9 @@ const { zone } = useRouteZone();
     </main>
 
     <SiteFooterBar />
+    <SiteCommandPalette />
+    <SiteImageLightbox />
+    <SiteBackToTop />
+    <SiteToastHost />
   </div>
 </template>

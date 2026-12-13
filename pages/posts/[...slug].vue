@@ -12,9 +12,15 @@ import { joinSiteUrl, normalizeMetaDescription } from "~/utils/seo";
 const route = useRoute();
 const assetPath = useAssetPath();
 const config = useRuntimeConfig();
+const { showToast } = useToast();
+const { openLightbox } = useImageLightbox();
+const { previousRoute, goBackOrTo } = useNavigationHistory();
 
-const { data: post } = await useAsyncData(route.path, () =>
-  queryCollection("posts").path(route.path).first(),
+const normalizedPath = computed(() => normalizeRoutePath(route.path));
+
+const { data: post } = await useAsyncData(
+  () => `post:${normalizedPath.value}`,
+  () => queryCollection("posts").path(normalizedPath.value).first(),
 );
 
 if (!post.value) {
@@ -35,12 +41,22 @@ const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
 const currentIndex = computed(() => {
   if (!allPosts.value) return 1;
   const idx = allPosts.value.findIndex(
-    (p) => resolvePostPath(p) === route.path,
+    (p) => normalizeRoutePath(resolvePostPath(p)) === normalizedPath.value,
   );
   return idx >= 0 ? idx + 1 : 1;
 });
 
+watchEffect(() => {
+  setActivePostIndex(currentIndex.value);
+});
+
 const { zone } = useRouteZone(currentIndex);
+
+const backLabel = computed(() => {
+  const prev = previousRoute.value?.path;
+  if (prev === "/") return "返回首页";
+  return "返回文章";
+});
 
 const readingTime = computed(() =>
   estimateReadingTime(post.value?.body?.value ?? post.value?.body),
@@ -57,15 +73,21 @@ const activeHeadingId = ref("");
 
 async function copyLink() {
   if (!import.meta.client) return;
-  await navigator.clipboard.writeText(window.location.href);
-  copied.value = true;
-  window.setTimeout(() => {
-    copied.value = false;
-  }, 1800);
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    copied.value = true;
+    showToast("已复制文章链接", "accent");
+    window.setTimeout(() => {
+      copied.value = false;
+    }, 1800);
+  } catch {
+    showToast("当前环境不支持自动复制，请从地址栏复制");
+  }
 }
 
-// Reading progress
+// Reading progress (rAF-throttled)
 const progress = ref(0);
+let rafPending = false;
 
 function slugifyHeading(text: string) {
   return text
@@ -110,7 +132,8 @@ function collectHeadings() {
   activeHeadingId.value = tocItems.value[0]?.id ?? "";
 }
 
-function updateReadingState() {
+function updateReadingStateNow() {
+  rafPending = false;
   if (!import.meta.client) return;
 
   const scrollTop = window.scrollY;
@@ -133,14 +156,23 @@ function updateReadingState() {
   activeHeadingId.value = currentHeading?.id ?? "";
 }
 
+function scheduleReadingStateUpdate() {
+  if (!import.meta.client || rafPending) return;
+  rafPending = true;
+  window.requestAnimationFrame(updateReadingStateNow);
+}
+
 function jumpToHeading(id: string) {
   if (!import.meta.client) return;
 
   const element = document.getElementById(id);
   if (!element) return;
 
+  const reduced = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
   element.scrollIntoView({
-    behavior: "smooth",
+    behavior: reduced ? "auto" : "smooth",
     block: "start",
   });
 }
@@ -148,15 +180,24 @@ function jumpToHeading(id: string) {
 function refreshReadingState() {
   nextTick(() => {
     collectHeadings();
-    updateReadingState();
+    updateReadingStateNow();
+  });
+}
+
+function openCoverLightbox() {
+  if (!post.value?.cover) return;
+  openLightbox({
+    src: assetPath(post.value.cover),
+    alt: post.value.coverAlt || post.value.title,
+    caption: post.value.coverAlt || post.value.title,
   });
 }
 
 onMounted(() => {
   refreshReadingState();
 
-  window.addEventListener("scroll", updateReadingState, { passive: true });
-  window.addEventListener("resize", updateReadingState, { passive: true });
+  window.addEventListener("scroll", scheduleReadingStateUpdate, { passive: true });
+  window.addEventListener("resize", scheduleReadingStateUpdate, { passive: true });
 });
 
 watch(
@@ -168,8 +209,10 @@ watch(
 );
 
 onUnmounted(() => {
-  window.removeEventListener("scroll", updateReadingState);
-  window.removeEventListener("resize", updateReadingState);
+  if (import.meta.client) {
+    window.removeEventListener("scroll", scheduleReadingStateUpdate);
+    window.removeEventListener("resize", scheduleReadingStateUpdate);
+  }
 });
 
 // Prev/next navigation
@@ -252,7 +295,11 @@ useSeoMeta({
     />
 
     <div class="enter">
-      <NuxtLink to="/posts" class="action-link group/back">
+      <button
+        type="button"
+        class="action-link group/back"
+        @click="goBackOrTo('/posts')"
+      >
         <svg
           class="h-3.5 w-3.5 transition-transform duration-200 group-hover/back:-translate-x-0.5"
           viewBox="0 0 16 16"
@@ -267,8 +314,8 @@ useSeoMeta({
             stroke-linejoin="round"
           />
         </svg>
-        返回文章
-      </NuxtLink>
+        {{ backLabel }}
+      </button>
     </div>
 
     <!-- Title block -->
@@ -277,10 +324,15 @@ useSeoMeta({
         <span class="station-code">{{ zone.code }}</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <span v-for="tag in post?.tags" :key="tag" class="tag-label">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <NuxtLink
+          v-for="tag in post?.tags"
+          :key="tag"
+          :to="{ path: '/posts', query: { tag } }"
+          class="tag-label transition-colors hover:text-accent"
+        >
           #{{ tag }}
-        </span>
+        </NuxtLink>
       </div>
 
       <h1
@@ -311,15 +363,21 @@ useSeoMeta({
       </div>
     </header>
 
-    <!-- Cover -->
+    <!-- Cover (clickable for lightbox) -->
     <figure
       v-if="post?.cover"
-      class="enter enter-d2 mt-8 overflow-hidden rounded-lg border border-outline bg-surface-muted"
+      class="enter enter-d2 group mt-8 overflow-hidden rounded-lg border border-outline bg-surface-muted transition-colors hover:border-outline-strong"
     >
       <img
         :src="assetPath(post.cover)"
         :alt="post.coverAlt || ''"
-        class="aspect-[16/9] w-full object-cover"
+        class="aspect-[16/9] w-full cursor-zoom-in object-cover transition-transform duration-500 ease-out group-hover:scale-[1.01]"
+        role="button"
+        tabindex="0"
+        title="点击放大查看封面图"
+        @click="openCoverLightbox"
+        @keydown.enter.prevent="openCoverLightbox"
+        @keydown.space.prevent="openCoverLightbox"
       />
     </figure>
 

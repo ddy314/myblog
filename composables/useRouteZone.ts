@@ -32,15 +32,31 @@ const ZONES: Record<string, Omit<RouteZone, "code"> & { codePrefix: string }> = 
   },
 };
 
+export function normalizeRoutePath(path: string): string {
+  if (!path || path === "/") return "/";
+  const trimmed = path.replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
 export function formatStationCode(id: string, index: number) {
   return `${id}—${String(index).padStart(2, "0")}`;
 }
 
+export function useActivePostIndexState() {
+  return useState<number | null>("route-zone-post-index", () => null);
+}
+
+export function setActivePostIndex(index: number | null) {
+  const state = useActivePostIndexState();
+  state.value = index;
+}
+
 export function useRouteZone(postIndex?: Ref<number> | number) {
   const route = useRoute();
+  const sharedPostIndex = useActivePostIndexState();
 
   const zone = computed<RouteZone>(() => {
-    const path = route.path;
+    const path = normalizeRoutePath(route.path);
 
     if (path === "/") {
       return { ...ZONES.home, code: formatStationCode("H", 1) };
@@ -50,19 +66,22 @@ export function useRouteZone(postIndex?: Ref<number> | number) {
       return { ...ZONES.about, code: formatStationCode("A", 1) };
     }
 
-    if (path === "/codex-2026" || path === "/codex-2026/") {
+    if (path === "/codex-2026") {
       return { ...ZONES.codex, code: formatStationCode("Y", 26) };
     }
 
-    if (path === "/posts" || path === "/posts/") {
+    if (path === "/posts") {
       return { ...ZONES.posts, code: formatStationCode("P", 0) };
     }
 
     if (path.startsWith("/posts/")) {
-      const idx = typeof postIndex === "number"
-        ? postIndex
-        : postIndex?.value ?? 0;
-      return { ...ZONES.posts, code: formatStationCode("P", Math.max(1, idx)) };
+      const explicit =
+        typeof postIndex === "number" ? postIndex : postIndex?.value;
+      const idx = explicit ?? sharedPostIndex.value ?? 1;
+      return {
+        ...ZONES.posts,
+        code: formatStationCode("P", Math.max(1, idx)),
+      };
     }
 
     return { ...ZONES.home, code: formatStationCode("H", 1) };

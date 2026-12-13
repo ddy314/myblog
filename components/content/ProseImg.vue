@@ -10,17 +10,35 @@ const props = defineProps<{
 }>();
 
 const assetPath = useAssetPath();
+const { openLightbox } = useImageLightbox();
+
+const resolvedSrc = computed(() => assetPath(props.src));
+
+function openPreview() {
+  if (!resolvedSrc.value) return;
+  openLightbox({
+    src: resolvedSrc.value,
+    alt: props.alt || "",
+    caption: props.title || props.alt || "",
+  });
+}
 </script>
 
 <template>
   <figure class="prose-media">
     <img
       v-bind="$attrs"
-      :src="assetPath(props.src)"
+      :src="resolvedSrc"
       :alt="props.alt || ''"
-      class="prose-media__image"
+      class="prose-media__image cursor-zoom-in transition-[border-color,transform] duration-200 hover:border-outline-strong"
       loading="lazy"
       decoding="async"
+      role="button"
+      tabindex="0"
+      title="点击放大预览"
+      @click="openPreview"
+      @keydown.enter.prevent="openPreview"
+      @keydown.space.prevent="openPreview"
     />
     <figcaption v-if="props.title || props.alt" class="prose-media__caption">
       {{ props.title || props.alt }}
