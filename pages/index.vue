@@ -1,29 +1,14 @@
 <script setup lang="ts">
 import type { PostItem } from "~/utils/posts";
-import { resolvePostPath, sortPosts } from "~/utils/posts";
+import { resolvePostPath, sortPosts, withSpecialPosts } from "~/utils/posts";
 import { joinSiteUrl, normalizeMetaDescription } from "~/utils/seo";
-
-const { data: homePosts } = await useAsyncData("home-posts", async () => {
-  const result = await queryCollection("posts")
-    .select(
-      "title",
-      "description",
-      "date",
-      "tags",
-      "cover",
-      "coverAlt",
-      "featured",
-      "path",
-    )
-    .all();
-  return sortPosts((result ?? []) as PostItem[]);
-});
 
 const assetPath = useAssetPath();
 const route = useRoute();
 const config = useRuntimeConfig();
 
-const posts = computed(() => homePosts.value ?? []);
+const homePostsRef = ref<PostItem[]>([]);
+const posts = computed(() => homePostsRef.value);
 
 const featuredPost = computed(
   () => posts.value.find((post) => post.featured) ?? posts.value[0] ?? null,
@@ -38,44 +23,64 @@ const recentPosts = computed(() => {
     .slice(0, 6);
 });
 
-const description = normalizeMetaDescription(
-  featuredPost.value?.description,
-  config.public.siteDescription,
+const description = computed(() =>
+  normalizeMetaDescription(
+    featuredPost.value?.description,
+    config.public.siteDescription,
+  ),
 );
-const canonicalUrl = joinSiteUrl(
-  config.public.siteUrl,
-  route.path,
-  config.app.baseURL,
+const canonicalUrl = computed(() =>
+  joinSiteUrl(config.public.siteUrl, route.path, config.app.baseURL),
 );
-const socialImage = joinSiteUrl(
-  config.public.siteUrl,
-  featuredPost.value?.cover || "/images/profile/avatar.jpg",
-  config.app.baseURL,
+const socialImage = computed(() =>
+  joinSiteUrl(
+    config.public.siteUrl,
+    featuredPost.value?.cover || "/images/profile/avatar.jpg",
+    config.app.baseURL,
+  ),
 );
 
-useHead({
-  link: canonicalUrl
+useHead(() => ({
+  link: canonicalUrl.value
     ? [
         {
           rel: "canonical",
-          href: canonicalUrl,
+          href: canonicalUrl.value,
         },
       ]
     : [],
-});
+}));
 
 useSeoMeta({
   title: "首页",
-  description,
+  description: () => description.value,
   ogTitle: config.public.siteName,
-  ogDescription: description,
+  ogDescription: () => description.value,
   ogType: "website",
-  ogUrl: canonicalUrl || undefined,
-  ogImage: socialImage || undefined,
+  ogUrl: () => canonicalUrl.value || undefined,
+  ogImage: () => socialImage.value || undefined,
   twitterTitle: config.public.siteName,
-  twitterDescription: description,
-  twitterImage: socialImage || undefined,
+  twitterDescription: () => description.value,
+  twitterImage: () => socialImage.value || undefined,
 });
+
+const { data: homePosts } = await useAsyncData("home-posts", async () => {
+  const result = await queryCollection("posts")
+    .select(
+      "title",
+      "description",
+      "date",
+      "tags",
+      "cover",
+      "coverAlt",
+      "featured",
+      "path",
+    )
+    .all();
+  return sortPosts(withSpecialPosts((result ?? []) as PostItem[]));
+});
+
+homePostsRef.value = homePosts.value ?? [];
 </script>
 
 <template>

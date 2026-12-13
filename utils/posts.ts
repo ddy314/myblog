@@ -17,6 +17,22 @@ export function resolvePostPath(post: Pick<PostItem, "path" | "_path">) {
   return post.path || post._path || "/posts";
 }
 
+export const CODEX_2026_POST_ITEM: PostItem = {
+  title: "2026，与 CodeX 的 117.9 亿次对话：年度总结与周报",
+  description:
+    "全量解析 2026 年 853 份日志与 83,969 次调用（北京时间 UTC+8），复盘八大算力话题、沟通指纹、昼夜节律、四大趋势拐点与 43 周编年史。",
+  date: "2026-12-13",
+  tags: ["年度总结", "CodeX", "随笔"],
+  path: "/codex-2026",
+};
+
+export function withSpecialPosts(posts: PostItem[]): PostItem[] {
+  const hasCodex = posts.some(
+    (p) => resolvePostPath(p).replace(/\/+$/, "") === "/codex-2026",
+  );
+  return hasCodex ? posts : [...posts, CODEX_2026_POST_ITEM];
+}
+
 export function formatPostDate(value?: string) {
   if (!value) {
     return "未标注日期";

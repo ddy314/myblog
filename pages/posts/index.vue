@@ -1,7 +1,64 @@
 <script setup lang="ts">
 import type { PostItem, PostSort } from "~/utils/posts";
-import { sortPosts } from "~/utils/posts";
+import { sortPosts, withSpecialPosts } from "~/utils/posts";
 import { joinSiteUrl } from "~/utils/seo";
+
+const route = useRoute();
+const router = useRouter();
+const config = useRuntimeConfig();
+
+const validSorts: PostSort[] = [
+  "date-desc",
+  "date-asc",
+  "title-asc",
+  "title-desc",
+];
+
+function readQueryString(v: unknown): string {
+  return typeof v === "string"
+    ? v
+    : Array.isArray(v) && typeof v[0] === "string"
+      ? v[0]
+      : "";
+}
+
+const initialTag = readQueryString(route.query.tag) || "all";
+const initialQ = readQueryString(route.query.q);
+const rawSort = readQueryString(route.query.sort) as PostSort;
+const initialSort: PostSort = validSorts.includes(rawSort)
+  ? rawSort
+  : "date-desc";
+
+const searchQuery = ref(initialQ);
+const selectedTag = ref(initialTag);
+const sortBy = ref<PostSort>(initialSort);
+
+const canonicalUrl = computed(() =>
+  joinSiteUrl(config.public.siteUrl, route.path, config.app.baseURL),
+);
+const description = "按时间整理的全部文章列表，包含技术、课程笔记和随想。";
+
+useHead(() => ({
+  link: canonicalUrl.value
+    ? [
+        {
+          rel: "canonical",
+          href: canonicalUrl.value,
+        },
+      ]
+    : [],
+}));
+
+useSeoMeta({
+  title: "全部文章",
+  description,
+  ogTitle: `全部文章 | ${config.public.siteName}`,
+  ogDescription: description,
+  ogType: "website",
+  ogUrl: () => canonicalUrl.value || undefined,
+  twitterTitle: `全部文章 | ${config.public.siteName}`,
+  twitterDescription: description,
+});
 
 const { data: postsData } = await useAsyncData("posts-list", async () => {
   const result = await queryCollection("posts")
@@ -16,34 +73,8 @@ const { data: postsData } = await useAsyncData("posts-list", async () => {
       "path",
     )
     .all();
-  return (result ?? []) as PostItem[];
+  return withSpecialPosts((result ?? []) as PostItem[]);
 });
-
-const route = useRoute();
-const router = useRouter();
-const config = useRuntimeConfig();
-
-const validSorts: PostSort[] = [
-  "date-desc",
-  "date-asc",
-  "title-asc",
-  "title-desc",
-];
-
-function readQueryString(v: unknown): string {
-  return typeof v === "string" ? v : Array.isArray(v) && typeof v[0] === "string" ? v[0] : "";
-}
-
-const initialTag = readQueryString(route.query.tag) || "all";
-const initialQ = readQueryString(route.query.q);
-const rawSort = readQueryString(route.query.sort) as PostSort;
-const initialSort: PostSort = validSorts.includes(rawSort)
-  ? rawSort
-  : "date-desc";
-
-const searchQuery = ref(initialQ);
-const selectedTag = ref(initialTag);
-const sortBy = ref<PostSort>(initialSort);
 
 const posts = computed(() => postsData.value ?? []);
 
@@ -155,35 +186,6 @@ const filteredAndSortedPosts = computed(() => {
     return searchPool.includes(normalizedSearch.value);
   });
   return sortPosts(filtered, sortBy.value);
-});
-
-const canonicalUrl = joinSiteUrl(
-  config.public.siteUrl,
-  route.path,
-  config.app.baseURL,
-);
-const description = "按时间整理的全部文章列表，包含技术、课程笔记和随想。";
-
-useHead({
-  link: canonicalUrl
-    ? [
-        {
-          rel: "canonical",
-          href: canonicalUrl,
-        },
-      ]
-    : [],
-});
-
-useSeoMeta({
-  title: "全部文章",
-  description,
-  ogTitle: `全部文章 | ${config.public.siteName}`,
-  ogDescription: description,
-  ogType: "website",
-  ogUrl: canonicalUrl || undefined,
-  twitterTitle: `全部文章 | ${config.public.siteName}`,
-  twitterDescription: description,
 });
 </script>
 

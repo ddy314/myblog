@@ -114,7 +114,7 @@ const paddedIndex = computed(() =>
     >
       <div class="flex min-w-0 items-baseline gap-3">
         <h2
-          class="truncate text-[0.9375rem] font-medium text-ink transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+          class="truncate text-[0.9375rem] font-medium text-ink"
         >
           <NuxtLink
             :to="postPath"

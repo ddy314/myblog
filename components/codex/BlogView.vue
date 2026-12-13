@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   CODEX_2026_DATA,
-  CODEX_CAPTIONS,
   CODEX_QUOTES,
   CODEX_SOUL_LIGHT,
   CODEX_SOUL_SHADOW,
@@ -10,14 +9,8 @@ import {
   fmtNum,
   fmtTokens,
 } from "~/data/codex2026";
-import {
-  drawCodexPoster,
-  type PosterMode,
-  type PosterTheme,
-} from "~/utils/codexPoster";
 
 const data = CODEX_2026_DATA;
-const { showToast } = useToast();
 const { previousRoute, goBackOrTo } = useNavigationHistory();
 
 const backLabel = computed(() => {
@@ -47,7 +40,6 @@ function onScroll() {
 }
 
 onMounted(() => {
-  redrawPoster();
   updateProgress();
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
@@ -333,41 +325,6 @@ function cycleWeekSort() {
         : "asc";
 }
 
-// Y-09 Poster Studio (pure blog editorial editions)
-const posterCanvas = ref<HTMLCanvasElement | null>(null);
-const posterTheme = ref<PosterTheme>("paper");
-const posterNick = ref("XIA · 2026");
-const posterMode = ref<PosterMode>("hardcore");
-const activeCap = ref<"flex" | "netease" | "meme">("flex");
-
-function redrawPoster() {
-  if (!posterCanvas.value) return;
-  drawCodexPoster(posterCanvas.value, {
-    theme: posterTheme.value,
-    nick: posterNick.value,
-    mode: posterMode.value,
-  });
-}
-
-function downloadPoster() {
-  if (!posterCanvas.value) return;
-  redrawPoster();
-  const a = document.createElement("a");
-  a.download = `codex-2026-${posterTheme.value}.png`;
-  a.href = posterCanvas.value.toDataURL("image/png");
-  a.click();
-  showToast("已导出 1080×1920 超清战报", "accent");
-}
-
-async function copyCaption() {
-  try {
-    await navigator.clipboard.writeText(CODEX_CAPTIONS[activeCap.value]);
-    showToast("配文已复制到剪贴板", "accent");
-  } catch {
-    showToast("请手动选中上方文案复制");
-  }
-}
-
 const chapterJumps = [
   { id: "sec-y01", code: "01", label: "话题" },
   { id: "sec-y02", code: "02", label: "词典" },
@@ -377,7 +334,6 @@ const chapterJumps = [
   { id: "sec-y06", code: "06", label: "周报" },
   { id: "sec-y07", code: "07", label: "镜像" },
   { id: "sec-y08", code: "08", label: "金句" },
-  { id: "sec-y09", code: "09", label: "海报" },
 ];
 </script>
 
@@ -1595,118 +1551,6 @@ const chapterJumps = [
               <span>{{ q.context }}</span>
             </footer>
           </blockquote>
-        </div>
-      </section>
-
-      <!-- Y-09 Share Poster Studio -->
-      <section id="sec-y09" class="scroll-mt-24">
-        <div class="station-node">
-          <div class="signage-header">
-            <span class="signage-indicator" aria-hidden="true" />
-            <span class="signage-code">Y—09</span>
-            <span class="signage-label">朋友圈 &amp; QQ 空间 1080×1920 战报工坊</span>
-          </div>
-        </div>
-
-        <div class="mt-6 grid items-start gap-8 rounded-lg border border-outline bg-surface p-6 lg:grid-cols-[1fr_340px]">
-          <div class="space-y-6">
-            <div>
-              <div class="meta-mono mb-2.5">1. 选择长图版式</div>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="t in [
-                    { k: 'paper', l: '暖白纸面版' },
-                    { k: 'ink', l: '深墨书房版' },
-                  ]"
-                  :key="t.k"
-                  type="button"
-                  class="rounded-md border px-3 py-1.5 font-mono text-xs transition-colors"
-                  :class="
-                    posterTheme === t.k
-                      ? 'border-ink bg-ink text-paper'
-                      : 'border-outline bg-surface text-ink-soft hover:border-ink'
-                  "
-                  @click="posterTheme = t.k as PosterTheme; redrawPoster()"
-                >
-                  {{ t.l }}
-                </button>
-              </div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label class="field-label mb-1.5 block">2. 海报署名</label>
-                <div class="input-shell">
-                  <input
-                    v-model="posterNick"
-                    type="text"
-                    class="w-full bg-transparent font-mono text-xs text-ink outline-none"
-                    @input="redrawPoster"
-                  />
-                </div>
-              </div>
-              <div>
-                <label class="field-label mb-1.5 block">3. 内容档位</label>
-                <div class="input-shell">
-                  <select
-                    v-model="posterMode"
-                    class="w-full bg-transparent text-xs text-ink outline-none"
-                    @change="redrawPoster"
-                  >
-                    <option value="hardcore">硬核全开版（含 03:04 圆角彩蛋）</option>
-                    <option value="clean">极简留白版（纯核心战绩）</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-3">
-              <button type="button" class="button-primary" @click="downloadPoster">
-                下载 1080×1920 超清 PNG
-              </button>
-              <button type="button" class="button-secondary" @click="redrawPoster">
-                刷新预览
-              </button>
-            </div>
-
-            <div class="border-t border-outline pt-5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="meta-mono">4. 一键复制发圈文案</span>
-                <div class="flex gap-4">
-                  <button
-                    v-for="c in [
-                      { k: 'flex', l: '硬核战绩版' },
-                      { k: 'netease', l: '深夜电台版' },
-                      { k: 'meme', l: '极客幽默版' },
-                    ]"
-                    :key="c.k"
-                    type="button"
-                    class="chip-control"
-                    :class="{ 'chip-control-active': activeCap === c.k }"
-                    @click="activeCap = c.k as 'flex' | 'netease' | 'meme'"
-                  >
-                    {{ c.l }}
-                  </button>
-                </div>
-              </div>
-              <pre
-                class="mt-3 whitespace-pre-wrap rounded-md border border-outline bg-surface-muted p-4 font-sans text-xs leading-relaxed text-ink-soft"
-              >{{ CODEX_CAPTIONS[activeCap] }}</pre>
-              <button type="button" class="button-secondary mt-3" @click="copyCaption">
-                复制配文
-              </button>
-            </div>
-          </div>
-
-          <div class="flex flex-col items-center rounded-md border border-outline bg-paper p-4">
-            <span class="mb-2 font-mono text-[0.65rem] text-ink-subtle">1080×1920 · 9:16 实时渲染</span>
-            <canvas
-              ref="posterCanvas"
-              width="1080"
-              height="1920"
-              class="h-auto w-full max-w-[300px] rounded border border-outline shadow-soft"
-            />
-          </div>
         </div>
       </section>
     </div>

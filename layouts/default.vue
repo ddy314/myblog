@@ -3,13 +3,7 @@ import type { PostItem } from "~/utils/posts";
 import { resolvePostPath, sortPosts } from "~/utils/posts";
 
 const route = useRoute();
-
-const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
-  const result = await queryCollection("posts")
-    .select("title", "date", "path")
-    .all();
-  return sortPosts((result ?? []) as PostItem[]);
-});
+const activePostIndex = useActivePostIndexState();
 
 const layoutPostIndex = computed(() => {
   const path = normalizeRoutePath(route.path);
@@ -20,16 +14,30 @@ const layoutPostIndex = computed(() => {
   return idx >= 0 ? idx + 1 : 1;
 });
 
-watchEffect(() => {
-  const path = normalizeRoutePath(route.path);
-  if (path.startsWith("/posts/")) {
-    setActivePostIndex(layoutPostIndex.value);
-  } else {
-    setActivePostIndex(null);
-  }
+const { zone } = useRouteZone(layoutPostIndex);
+
+const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
+  const result = await queryCollection("posts")
+    .select("title", "date", "path")
+    .all();
+  return sortPosts((result ?? []) as PostItem[]);
 });
 
-const { zone } = useRouteZone(layoutPostIndex);
+function syncPostIndex() {
+  const path = normalizeRoutePath(route.path);
+  activePostIndex.value = path.startsWith("/posts/")
+    ? layoutPostIndex.value
+    : null;
+}
+
+syncPostIndex();
+
+watch(
+  () => [route.path, allPosts.value],
+  () => {
+    syncPostIndex();
+  },
+);
 </script>
 
 <template>

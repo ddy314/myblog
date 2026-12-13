@@ -7,11 +7,6 @@ export function usePreviousRouteState() {
   return useState<RouteHistoryEntry | null>("nav-prev-route", () => null);
 }
 
-export function recordNavigation(from: RouteHistoryEntry) {
-  const prev = usePreviousRouteState();
-  prev.value = from;
-}
-
 export function useNavigationHistory() {
   const router = useRouter();
   const previousRoute = usePreviousRouteState();
@@ -28,7 +23,7 @@ export function useNavigationHistory() {
       return;
     }
 
-    return navigateTo(fallback);
+    return router.push(fallback);
   }
 
   return {

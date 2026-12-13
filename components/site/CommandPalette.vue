@@ -10,7 +10,7 @@ const activeIdx = ref(0);
 const inputRef = ref<HTMLInputElement | null>(null);
 const modalRef = ref<HTMLElement | null>(null);
 
-const { data: allPostsData } = await useAsyncData(
+const { data: allPostsData } = useLazyAsyncData(
   "site-search-posts",
   async () => {
     try {
@@ -21,6 +21,9 @@ const { data: allPostsData } = await useAsyncData(
     } catch {
       return [] as PostItem[];
     }
+  },
+  {
+    default: () => [] as PostItem[],
   },
 );
 

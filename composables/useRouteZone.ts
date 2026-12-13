@@ -46,11 +46,6 @@ export function useActivePostIndexState() {
   return useState<number | null>("route-zone-post-index", () => null);
 }
 
-export function setActivePostIndex(index: number | null) {
-  const state = useActivePostIndexState();
-  state.value = index;
-}
-
 export function useRouteZone(postIndex?: Ref<number> | number) {
   const route = useRoute();
   const sharedPostIndex = useActivePostIndexState();

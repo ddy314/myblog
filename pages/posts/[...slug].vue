@@ -9,45 +9,25 @@ import {
 } from "~/utils/posts";
 import { joinSiteUrl, normalizeMetaDescription } from "~/utils/seo";
 
+// All composables invoked synchronously BEFORE any top-level await
 const route = useRoute();
 const assetPath = useAssetPath();
 const config = useRuntimeConfig();
 const { showToast } = useToast();
 const { openLightbox } = useImageLightbox();
 const { previousRoute, goBackOrTo } = useNavigationHistory();
+const activePostIndex = useActivePostIndexState();
 
 const normalizedPath = computed(() => normalizeRoutePath(route.path));
-
-const { data: post } = await useAsyncData(
-  () => `post:${normalizedPath.value}`,
-  () => queryCollection("posts").path(normalizedPath.value).first(),
-);
-
-if (!post.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "文章未找到",
-  });
-}
-
-// Compute post index for station code
-const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
-  const result = await queryCollection("posts")
-    .select("title", "date", "path")
-    .all();
-  return sortPosts((result ?? []) as PostItem[]);
-});
+const allPostsState = ref<PostItem[] | null>(null);
+const postState = ref<Record<string, any> | null>(null);
 
 const currentIndex = computed(() => {
-  if (!allPosts.value) return 1;
-  const idx = allPosts.value.findIndex(
+  if (!allPostsState.value) return 1;
+  const idx = allPostsState.value.findIndex(
     (p) => normalizeRoutePath(resolvePostPath(p)) === normalizedPath.value,
   );
   return idx >= 0 ? idx + 1 : 1;
-});
-
-watchEffect(() => {
-  setActivePostIndex(currentIndex.value);
 });
 
 const { zone } = useRouteZone(currentIndex);
@@ -59,17 +39,86 @@ const backLabel = computed(() => {
 });
 
 const readingTime = computed(() =>
-  estimateReadingTime(post.value?.body?.value ?? post.value?.body),
+  estimateReadingTime(postState.value?.body?.value ?? postState.value?.body),
 );
 
-const formattedDate = computed(() => formatPostDate(post.value?.date));
+const formattedDate = computed(() => formatPostDate(postState.value?.date));
 
+const prevPost = computed(() => {
+  if (!allPostsState.value || currentIndex.value <= 1) return null;
+  return allPostsState.value[currentIndex.value - 2];
+});
+
+const nextPost = computed(() => {
+  if (!allPostsState.value || currentIndex.value < 1) return null;
+  if (currentIndex.value >= allPostsState.value.length) return null;
+  return allPostsState.value[currentIndex.value];
+});
+
+const prevCode = computed(() => {
+  if (!prevPost.value) return "";
+  return formatStationCode("P", currentIndex.value - 1);
+});
+
+const nextCode = computed(() => {
+  if (!nextPost.value) return "";
+  return formatStationCode("P", currentIndex.value + 1);
+});
+
+const description = computed(() =>
+  normalizeMetaDescription(
+    postState.value?.description,
+    config.public.siteDescription,
+  ),
+);
+
+const canonicalUrl = computed(() =>
+  joinSiteUrl(config.public.siteUrl, route.path, config.app.baseURL),
+);
+
+const socialImage = computed(() =>
+  joinSiteUrl(
+    config.public.siteUrl,
+    postState.value?.cover || "/images/profile/avatar.jpg",
+    config.app.baseURL,
+  ),
+);
+
+useHead(() => ({
+  link: canonicalUrl.value
+    ? [
+        {
+          rel: "canonical",
+          href: canonicalUrl.value,
+        },
+      ]
+    : [],
+}));
+
+useSeoMeta({
+  title: () => postState.value?.title,
+  description: () => description.value,
+  articlePublishedTime: () => postState.value?.date,
+  articleTag: () => postState.value?.tags,
+  ogTitle: () => postState.value?.title,
+  ogDescription: () => description.value,
+  ogType: "article",
+  ogUrl: () => canonicalUrl.value || undefined,
+  ogImage: () => socialImage.value || undefined,
+  twitterTitle: () => postState.value?.title,
+  twitterDescription: () => description.value,
+  twitterImage: () => socialImage.value || undefined,
+});
+
+// Reading & TOC state
 type TocItem = { id: string; text: string; level: 2 | 3 };
-
 const copied = ref(false);
 const articleContent = ref<HTMLElement | null>(null);
 const tocItems = ref<TocItem[]>([]);
 const activeHeadingId = ref("");
+const progress = ref(0);
+const progressPercent = computed(() => `${Math.round(progress.value * 100)}%`);
+let rafPending = false;
 
 async function copyLink() {
   if (!import.meta.client) return;
@@ -84,10 +133,6 @@ async function copyLink() {
     showToast("当前环境不支持自动复制，请从地址栏复制");
   }
 }
-
-// Reading progress (rAF-throttled)
-const progress = ref(0);
-let rafPending = false;
 
 function slugifyHeading(text: string) {
   return text
@@ -185,28 +230,35 @@ function refreshReadingState() {
 }
 
 function openCoverLightbox() {
-  if (!post.value?.cover) return;
+  if (!postState.value?.cover) return;
   openLightbox({
-    src: assetPath(post.value.cover),
-    alt: post.value.coverAlt || post.value.title,
-    caption: post.value.coverAlt || post.value.title,
+    src: assetPath(postState.value.cover),
+    alt: postState.value.coverAlt || postState.value.title,
+    caption: postState.value.coverAlt || postState.value.title,
   });
 }
 
 onMounted(() => {
   refreshReadingState();
-
-  window.addEventListener("scroll", scheduleReadingStateUpdate, { passive: true });
-  window.addEventListener("resize", scheduleReadingStateUpdate, { passive: true });
+  window.addEventListener("scroll", scheduleReadingStateUpdate, {
+    passive: true,
+  });
+  window.addEventListener("resize", scheduleReadingStateUpdate, {
+    passive: true,
+  });
 });
 
 watch(
-  () => post.value,
+  postState,
   () => {
     refreshReadingState();
   },
   { flush: "post" },
 );
+
+watch(currentIndex, (val) => {
+  activePostIndex.value = val;
+});
 
 onUnmounted(() => {
   if (import.meta.client) {
@@ -215,74 +267,30 @@ onUnmounted(() => {
   }
 });
 
-// Prev/next navigation
-const prevPost = computed(() => {
-  if (!allPosts.value || currentIndex.value <= 1) return null;
-  return allPosts.value[currentIndex.value - 2];
-});
-
-const nextPost = computed(() => {
-  if (!allPosts.value || currentIndex.value < 1) return null;
-  if (currentIndex.value >= allPosts.value.length) return null;
-  return allPosts.value[currentIndex.value];
-});
-
-const prevCode = computed(() => {
-  if (!prevPost.value) return "";
-  return formatStationCode("P", currentIndex.value - 1);
-});
-
-const nextCode = computed(() => {
-  if (!nextPost.value) return "";
-  return formatStationCode("P", currentIndex.value + 1);
-});
-
-const progressPercent = computed(() => `${Math.round(progress.value * 100)}%`);
-
-const description = computed(() =>
-  normalizeMetaDescription(
-    post.value?.description,
-    config.public.siteDescription,
+// Async data fetching (all composables are already bound above)
+const pathKey = normalizedPath.value;
+const [{ data: post }, { data: allPosts }] = await Promise.all([
+  useAsyncData(`post:${pathKey}`, () =>
+    queryCollection("posts").path(pathKey).first(),
   ),
-);
+  useAsyncData("all-posts-nav", async () => {
+    const result = await queryCollection("posts")
+      .select("title", "date", "path")
+      .all();
+    return sortPosts((result ?? []) as PostItem[]);
+  }),
+]);
 
-const canonicalUrl = computed(() =>
-  joinSiteUrl(config.public.siteUrl, route.path, config.app.baseURL),
-);
+if (!post.value) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: "文章未找到",
+  });
+}
 
-const socialImage = computed(() =>
-  joinSiteUrl(
-    config.public.siteUrl,
-    post.value?.cover || "/images/profile/avatar.jpg",
-    config.app.baseURL,
-  ),
-);
-
-useHead(() => ({
-  link: canonicalUrl.value
-    ? [
-        {
-          rel: "canonical",
-          href: canonicalUrl.value,
-        },
-      ]
-    : [],
-}));
-
-useSeoMeta({
-  title: () => post.value?.title,
-  description: () => description.value,
-  articlePublishedTime: () => post.value?.date,
-  articleTag: () => post.value?.tags,
-  ogTitle: () => post.value?.title,
-  ogDescription: () => description.value,
-  ogType: "article",
-  ogUrl: () => canonicalUrl.value || undefined,
-  ogImage: () => socialImage.value || undefined,
-  twitterTitle: () => post.value?.title,
-  twitterDescription: () => description.value,
-  twitterImage: () => socialImage.value || undefined,
-});
+postState.value = post.value as Record<string, any>;
+allPostsState.value = (allPosts.value ?? []) as PostItem[];
+activePostIndex.value = currentIndex.value;
 </script>
 
 <template>
@@ -326,7 +334,7 @@ useSeoMeta({
 
       <div class="flex flex-wrap items-center gap-2.5">
         <NuxtLink
-          v-for="tag in post?.tags"
+          v-for="tag in postState?.tags"
           :key="tag"
           :to="{ path: '/posts', query: { tag } }"
           class="tag-label transition-colors hover:text-accent"
@@ -338,12 +346,12 @@ useSeoMeta({
       <h1
         class="mt-4 w-full break-words font-serif text-[2.125rem] font-medium leading-[1.16] tracking-[-0.03em] text-ink sm:text-[3.25rem]"
       >
-        {{ post?.title }}
+        {{ postState?.title }}
       </h1>
 
-      <div v-if="post?.description" class="post-dek mt-10 max-w-[42rem]">
+      <div v-if="postState?.description" class="post-dek mt-10 max-w-[42rem]">
         <p class="text-[1rem] leading-[1.95] text-ink-soft sm:text-[1.0625rem]">
-          {{ post.description }}
+          {{ postState.description }}
         </p>
       </div>
 
@@ -365,12 +373,12 @@ useSeoMeta({
 
     <!-- Cover (clickable for lightbox) -->
     <figure
-      v-if="post?.cover"
+      v-if="postState?.cover"
       class="enter enter-d2 group mt-8 overflow-hidden rounded-lg border border-outline bg-surface-muted transition-colors hover:border-outline-strong"
     >
       <img
-        :src="assetPath(post.cover)"
-        :alt="post.coverAlt || ''"
+        :src="assetPath(postState.cover)"
+        :alt="postState.coverAlt || ''"
         class="aspect-[16/9] w-full cursor-zoom-in object-cover transition-transform duration-500 ease-out group-hover:scale-[1.01]"
         role="button"
         tabindex="0"
@@ -401,7 +409,7 @@ useSeoMeta({
           class="order-2 mx-auto min-w-0 w-full max-w-reading xl:max-w-none"
         >
           <div class="article-prose">
-            <ContentRenderer v-if="post" :value="post" />
+            <ContentRenderer v-if="postState" :value="postState" />
           </div>
         </div>
       </div>
