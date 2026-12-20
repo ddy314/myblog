@@ -46,7 +46,7 @@ useSeoMeta({
 
 <template>
   <article class="mx-auto w-full max-w-reading">
-    <div class="enter mb-6">
+    <div class="mb-6">
       <button
         type="button"
         class="action-link group/back"
@@ -70,7 +70,7 @@ useSeoMeta({
       </button>
     </div>
 
-    <header class="enter enter-d1 flex items-start gap-6 border-b border-outline pb-8">
+    <header class="flex items-start gap-6 border-b border-outline pb-8">
       <div class="relative shrink-0">
         <div class="absolute -right-1 -top-1 h-16 w-16 rounded-lg border border-[color:var(--zone-color)] opacity-20"
           aria-hidden="true" />
@@ -90,7 +90,7 @@ useSeoMeta({
 
     <!-- Connected sections -->
     <div class="connector-line mt-8">
-      <section class="enter enter-d1 pb-6">
+      <section class="pb-6">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -103,7 +103,7 @@ useSeoMeta({
         </p>
       </section>
 
-      <section class="enter enter-d2 pb-6">
+      <section class="pb-6">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -122,7 +122,7 @@ useSeoMeta({
         </div>
       </section>
 
-      <section class="enter enter-d3 pb-6">
+      <section class="pb-6">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />

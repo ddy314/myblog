@@ -7,8 +7,8 @@ const assetPath = useAssetPath();
 const route = useRoute();
 const config = useRuntimeConfig();
 
-const homePostsRef = ref<PostItem[]>([]);
-const posts = computed(() => homePostsRef.value);
+const { data: postIndex } = useNuxtData<PostItem[]>("all-posts-nav");
+const posts = computed(() => sortPosts(withSpecialPosts(postIndex.value ?? [])));
 
 const featuredPost = computed(
   () => posts.value.find((post) => post.featured) ?? posts.value[0] ?? null,
@@ -63,29 +63,11 @@ useSeoMeta({
   twitterDescription: () => description.value,
   twitterImage: () => socialImage.value || undefined,
 });
-
-const { data: homePosts } = await useAsyncData("home-posts", async () => {
-  const result = await queryCollection("posts")
-    .select(
-      "title",
-      "description",
-      "date",
-      "tags",
-      "cover",
-      "coverAlt",
-      "featured",
-      "path",
-    )
-    .all();
-  return sortPosts(withSpecialPosts((result ?? []) as PostItem[]));
-});
-
-homePostsRef.value = homePosts.value ?? [];
 </script>
 
 <template>
   <section class="mx-auto w-full max-w-layout">
-    <header class="enter border-b border-outline pb-12">
+    <header class="border-b border-outline pb-12">
       <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div class="max-w-[38rem]">
           <div class="flex items-center gap-3">
@@ -132,7 +114,7 @@ homePostsRef.value = homePosts.value ?? [];
           </div>
         </div>
 
-        <div class="enter enter-d1 home-marker">
+        <div class="home-marker">
           <img
             :src="assetPath('/images/profile/avatar.jpg')"
             alt="夏的头像"
@@ -149,7 +131,7 @@ homePostsRef.value = homePosts.value ?? [];
     <!-- Connected sections — the "line" -->
     <div class="connector-line mt-10">
       <!-- Featured station -->
-      <section v-if="featuredPost" class="enter enter-d2">
+      <section v-if="featuredPost">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -164,7 +146,7 @@ homePostsRef.value = homePosts.value ?? [];
       </section>
 
       <!-- Recent station -->
-      <section class="enter enter-d3 mt-12">
+      <section class="mt-12">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -181,8 +163,6 @@ homePostsRef.value = homePosts.value ?? [];
               :post="post"
               :index="i + 1"
               variant="list"
-              class="enter"
-              :class="`enter-d${Math.min(i + 4, 6)}`"
             />
           </div>
 
@@ -191,7 +171,7 @@ homePostsRef.value = homePosts.value ?? [];
       </section>
 
       <!-- Guide arrow to archive -->
-      <div class="enter enter-d6 mt-10 station-node">
+      <div class="mt-10 station-node">
         <NuxtLink to="/posts" class="guide-arrow">
           <span class="guide-arrow-icon" aria-hidden="true">&rarr;</span>
           全部文章

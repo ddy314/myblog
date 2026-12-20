@@ -60,23 +60,8 @@ useSeoMeta({
   twitterDescription: description,
 });
 
-const { data: postsData } = await useAsyncData("posts-list", async () => {
-  const result = await queryCollection("posts")
-    .select(
-      "title",
-      "description",
-      "date",
-      "tags",
-      "cover",
-      "coverAlt",
-      "featured",
-      "path",
-    )
-    .all();
-  return withSpecialPosts((result ?? []) as PostItem[]);
-});
-
-const posts = computed(() => postsData.value ?? []);
+const { data: postIndex } = useNuxtData<PostItem[]>("all-posts-nav");
+const posts = computed(() => withSpecialPosts(postIndex.value ?? []));
 
 const allTagSet = computed(() => {
   const s = new Set<string>();

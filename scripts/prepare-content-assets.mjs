@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readdirSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +33,10 @@ async function writeAsset(sourcePath, outputPath) {
 
   if (!OPTIMIZED_FORMATS.has(extension)) {
     copyFileSync(sourcePath, outputPath);
+    if (extension === ".svg") {
+      const { default: sharp } = await import("sharp");
+      return sharp(sourcePath).metadata();
+    }
     return;
   }
 
@@ -48,7 +53,7 @@ async function writeAsset(sourcePath, outputPath) {
     pipeline = pipeline.avif({ quality: 50, effort: 4 });
   }
 
-  await pipeline.toFile(outputPath);
+  return pipeline.toFile(outputPath);
 }
 
 async function main() {
@@ -76,9 +81,16 @@ async function main() {
       }));
     });
 
+  const dimensions = {};
   for (const asset of assets) {
-    await writeAsset(asset.sourcePath, asset.outputPath);
+    const info = await writeAsset(asset.sourcePath, asset.outputPath);
+    if (info?.width && info?.height) {
+      const key = "/" + relative(outputRoot, asset.outputPath).replaceAll("\\", "/");
+      dimensions[key] = { width: info.width, height: info.height };
+    }
   }
+  mkdirSync(dirname(outputRoot), { recursive: true });
+  writeFileSync(join(dirname(outputRoot), "image-sizes.json"), JSON.stringify(dimensions));
 
   console.log(
     `Prepared ${assets.length} content asset(s) from ${relative(repoRoot, contentRoot)}.`,

@@ -18,7 +18,7 @@ const { zone } = useRouteZone(layoutPostIndex);
 
 const { data: allPosts } = await useAsyncData("all-posts-nav", async () => {
   const result = await queryCollection("posts")
-    .select("title", "date", "path")
+    .select("title", "description", "date", "tags", "cover", "coverAlt", "featured", "path")
     .all();
   return sortPosts((result ?? []) as PostItem[]);
 });

@@ -31,6 +31,7 @@ useSeoMeta({
 </script>
 
 <template>
+  <NuxtLoadingIndicator color="var(--zone-color)" :height="2" :throttle="180" />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

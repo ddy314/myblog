@@ -1,19 +1,8 @@
 @import "katex/dist/katex.min.css";
-/*
- * Keep the tuned Noto families and weights, but use Fontsource's
- * unicode-range slices. Browsers now fetch only the glyph chunks a page uses
- * instead of five 1–1.5 MiB aggregate CJK files on every first visit.
- */
-@import "@fontsource/noto-sans-sc/400.css";
-@import "@fontsource/noto-sans-sc/500.css";
-@import "@fontsource/noto-sans-sc/600.css";
-@import "@fontsource/noto-serif-sc/400.css";
-@import "@fontsource/noto-serif-sc/500.css";
-
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   font-weight: 400;
   src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2")
     format("woff2");
@@ -22,7 +11,7 @@
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   font-weight: 600;
   src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2")
     format("woff2");
@@ -33,17 +22,6 @@
 @tailwind utilities;
 
 /* ── Keyframes ── */
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
 @keyframes line-extend {
   from {
@@ -80,7 +58,7 @@
   }
 
   html {
-    @apply scroll-smooth;
+    @apply bg-paper;
     scrollbar-gutter: stable;
   }
 
@@ -88,9 +66,6 @@
     @apply min-h-screen bg-paper font-sans text-ink antialiased;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
-    /* Keep the page background visually quiet and close to white. */
-    background-image: radial-gradient(circle, #e0e0e0 0.5px, transparent 0.5px);
-    background-size: 24px 24px;
   }
 
   ::selection {
@@ -186,31 +161,6 @@
     @apply h-[2px] w-full;
     background: var(--zone-color);
     transition: background 0.3s ease;
-  }
-
-  /* ── Entrance animation utility ── */
-
-  .enter {
-    animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .enter-d1 {
-    animation-delay: 0.06s;
-  }
-  .enter-d2 {
-    animation-delay: 0.12s;
-  }
-  .enter-d3 {
-    animation-delay: 0.18s;
-  }
-  .enter-d4 {
-    animation-delay: 0.24s;
-  }
-  .enter-d5 {
-    animation-delay: 0.3s;
-  }
-  .enter-d6 {
-    animation-delay: 0.36s;
   }
 
   /* ── Typography ── */
@@ -468,7 +418,7 @@
   }
 
   .prose-media__image {
-    @apply w-full rounded-lg border border-outline bg-surface-muted;
+    @apply h-auto w-full rounded-lg border border-outline bg-surface-muted;
   }
 
   .prose-media__caption {
@@ -928,24 +878,7 @@
   }
 }
 
-/* ── Global Route, Panel, Modal, Toast & Floating Transitions ── */
-
-.page-enter-active,
-.page-leave-active {
-  transition:
-    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
-.page-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
+/* ── Global Panel, Modal, Toast & Floating Transitions ── */
 
 .panel-enter-active,
 .panel-leave-active {
@@ -1018,9 +951,6 @@
     scroll-behavior: auto;
   }
 
-  .enter,
-  .page-enter-active,
-  .page-leave-active,
   .panel-enter-active,
   .panel-leave-active,
   .modal-enter-active,

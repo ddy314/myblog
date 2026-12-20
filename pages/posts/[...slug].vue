@@ -5,7 +5,6 @@ import {
   estimateReadingTime,
   formatPostDate,
   resolvePostPath,
-  sortPosts,
 } from "~/utils/posts";
 import { joinSiteUrl, normalizeMetaDescription } from "~/utils/seo";
 
@@ -155,7 +154,7 @@ function collectHeadings() {
 
   tocItems.value = headings
     .map((heading) => {
-      const rawText = heading.textContent?.trim() ?? "";
+      const rawText = heading.textContent?.replace(/\s*#$/, "").trim() ?? "";
       if (!rawText) return null;
 
       const baseId = heading.id || slugifyHeading(rawText) || "section";
@@ -269,17 +268,10 @@ onUnmounted(() => {
 
 // Async data fetching (all composables are already bound above)
 const pathKey = normalizedPath.value;
-const [{ data: post }, { data: allPosts }] = await Promise.all([
-  useAsyncData(`post:${pathKey}`, () =>
-    queryCollection("posts").path(pathKey).first(),
-  ),
-  useAsyncData("all-posts-nav", async () => {
-    const result = await queryCollection("posts")
-      .select("title", "date", "path")
-      .all();
-    return sortPosts((result ?? []) as PostItem[]);
-  }),
-]);
+const { data: allPosts } = useNuxtData<PostItem[]>("all-posts-nav");
+const { data: post } = await useAsyncData(`post:${pathKey}`, () =>
+  queryCollection("posts").path(pathKey).first(),
+);
 
 if (!post.value) {
   throw createError({
@@ -302,7 +294,7 @@ activePostIndex.value = currentIndex.value;
       aria-hidden="true"
     />
 
-    <div class="enter">
+    <div>
       <button
         type="button"
         class="action-link group/back"
@@ -327,7 +319,7 @@ activePostIndex.value = currentIndex.value;
     </div>
 
     <!-- Title block -->
-    <header class="enter enter-d1 mt-8 border-b border-outline pb-8">
+    <header class="mt-8 border-b border-outline pb-8">
       <div class="mb-4">
         <span class="station-code">{{ zone.code }}</span>
       </div>
@@ -374,7 +366,7 @@ activePostIndex.value = currentIndex.value;
     <!-- Cover (clickable for lightbox) -->
     <figure
       v-if="postState?.cover"
-      class="enter enter-d2 group mt-8 overflow-hidden rounded-lg border border-outline bg-surface-muted transition-colors hover:border-outline-strong"
+      class="group mt-8 overflow-hidden rounded-lg border border-outline bg-surface-muted transition-colors hover:border-outline-strong"
     >
       <img
         :src="assetPath(postState.cover)"
@@ -390,7 +382,7 @@ activePostIndex.value = currentIndex.value;
     </figure>
 
     <!-- Content -->
-    <div class="enter enter-d3 mx-auto mt-10 max-w-layout">
+    <div class="mx-auto mt-10 max-w-layout">
       <div
         class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[14.75rem_minmax(0,44rem)] xl:items-start xl:gap-12"
       >

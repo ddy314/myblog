@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import imageSizes from "~/.generated/image-sizes.json";
+
 defineOptions({
   inheritAttrs: false,
 });
@@ -8,6 +10,9 @@ const props = defineProps<{
   alt?: string;
   title?: string;
 }>();
+
+const sizes: Record<string, { width: number; height: number }> = imageSizes;
+const dimensions = computed(() => sizes[props.src ?? ""]);
 
 const assetPath = useAssetPath();
 const { openLightbox } = useImageLightbox();
@@ -25,8 +30,10 @@ function openPreview() {
 </script>
 
 <template>
-  <figure class="prose-media">
+  <span class="prose-media block">
     <img
+      :width="dimensions?.width"
+      :height="dimensions?.height"
       v-bind="$attrs"
       :src="resolvedSrc"
       :alt="props.alt || ''"
@@ -40,8 +47,8 @@ function openPreview() {
       @keydown.enter.prevent="openPreview"
       @keydown.space.prevent="openPreview"
     />
-    <figcaption v-if="props.title || props.alt" class="prose-media__caption">
+    <span v-if="props.title || props.alt" class="prose-media__caption block">
       {{ props.title || props.alt }}
-    </figcaption>
-  </figure>
+    </span>
+  </span>
 </template>

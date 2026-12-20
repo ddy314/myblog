@@ -363,7 +363,7 @@ const chapterJumps = [
     </div>
 
     <!-- Back Navigation -->
-    <div class="enter">
+    <div>
       <button
         type="button"
         class="action-link group/back"
@@ -388,7 +388,7 @@ const chapterJumps = [
     </div>
 
     <!-- Editorial Header -->
-    <header class="enter enter-d1 mt-6 border-b border-outline pb-12">
+    <header class="mt-6 border-b border-outline pb-12">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <span class="station-code">Y—26</span>
@@ -483,7 +483,7 @@ const chapterJumps = [
     <!-- Connected Stations -->
     <div class="connector-line mt-14 space-y-16">
       <!-- Y-01 Topics -->
-      <section id="sec-y01" class="scroll-mt-24 enter enter-d1">
+      <section id="sec-y01" class="scroll-mt-24">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -561,7 +561,7 @@ const chapterJumps = [
       </section>
 
       <!-- Y-02 Keywords & Voice -->
-      <section id="sec-y02" class="scroll-mt-24 enter enter-d2">
+      <section id="sec-y02" class="scroll-mt-24">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -784,7 +784,7 @@ const chapterJumps = [
       </section>
 
       <!-- Y-03 24h Rhythm -->
-      <section id="sec-y03" class="scroll-mt-24 enter enter-d3">
+      <section id="sec-y03" class="scroll-mt-24">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -941,7 +941,7 @@ const chapterJumps = [
       </section>
 
       <!-- Y-04 Extremes -->
-      <section id="sec-y04" class="scroll-mt-24 enter enter-d4">
+      <section id="sec-y04" class="scroll-mt-24">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -1095,7 +1095,7 @@ const chapterJumps = [
       </section>
 
       <!-- Y-05 Trends & Models -->
-      <section id="sec-y05" class="scroll-mt-24 enter enter-d5">
+      <section id="sec-y05" class="scroll-mt-24">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />
@@ -1345,7 +1345,7 @@ const chapterJumps = [
       </section>
 
       <!-- Y-06 365 Heatmap & Weekly Chronicle -->
-      <section id="sec-y06" class="scroll-mt-24 enter enter-d6">
+      <section id="sec-y06" class="scroll-mt-24">
         <div class="station-node">
           <div class="signage-header">
             <span class="signage-indicator" aria-hidden="true" />

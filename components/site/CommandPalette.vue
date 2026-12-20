@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PostItem } from "~/utils/posts";
-import { formatPostDate, resolvePostPath, sortPosts } from "~/utils/posts";
+import { formatPostDate, resolvePostPath } from "~/utils/posts";
 
 const { isOpen, closePalette, openPalette } = useCommandPalette();
 const router = useRouter();
@@ -10,22 +10,7 @@ const activeIdx = ref(0);
 const inputRef = ref<HTMLInputElement | null>(null);
 const modalRef = ref<HTMLElement | null>(null);
 
-const { data: allPostsData } = useLazyAsyncData(
-  "site-search-posts",
-  async () => {
-    try {
-      const res = await queryCollection("posts")
-        .select("title", "description", "date", "tags", "path")
-        .all();
-      return sortPosts((res ?? []) as PostItem[]);
-    } catch {
-      return [] as PostItem[];
-    }
-  },
-  {
-    default: () => [] as PostItem[],
-  },
-);
+const { data: allPostsData } = useNuxtData<PostItem[]>("all-posts-nav");
 
 interface CommandEntry {
   kind: "route" | "post";
@@ -157,105 +142,103 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="modal">
+  <Transition name="modal">
+    <div
+      v-if="isOpen"
+      class="fixed inset-0 z-[105] flex items-start justify-center bg-ink/40 px-4 pt-[12vh] backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="站内快搜与导视跳转"
+      @click.self="closePalette"
+    >
       <div
-        v-if="isOpen"
-        class="fixed inset-0 z-[105] flex items-start justify-center bg-ink/40 px-4 pt-[12vh] backdrop-blur-[2px]"
-        role="dialog"
-        aria-modal="true"
-        aria-label="站内快搜与导视跳转"
-        @click.self="closePalette"
+        ref="modalRef"
+        class="modal-panel w-full max-w-xl overflow-hidden rounded-lg border border-outline bg-surface shadow-xl"
       >
-        <div
-          ref="modalRef"
-          class="modal-panel w-full max-w-xl overflow-hidden rounded-lg border border-outline bg-surface shadow-xl"
-        >
-          <div class="flex items-center gap-3 border-b border-outline bg-paper px-4 py-3">
-            <svg
-              class="h-4 w-4 shrink-0 text-ink-subtle"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M13.75 13.75L17 17M15.5 9.25A6.25 6.25 0 1 1 3 9.25a6.25 6.25 0 0 1 12.5 0Z"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-              />
-            </svg>
-            <input
-              ref="inputRef"
-              v-model="query"
-              type="text"
-              placeholder="输入文章标题、标签、站点编号（如 Y—26）..."
-              class="w-full border-0 bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
-              autocomplete="off"
+        <div class="flex items-center gap-3 border-b border-outline bg-paper px-4 py-3">
+          <svg
+            class="h-4 w-4 shrink-0 text-ink-subtle"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M13.75 13.75L17 17M15.5 9.25A6.25 6.25 0 1 1 3 9.25a6.25 6.25 0 0 1 12.5 0Z"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.5"
             />
-            <button
-              type="button"
-              class="rounded border border-outline bg-surface px-1.5 py-0.5 font-mono text-[0.65rem] text-ink-subtle hover:text-ink"
-              @click="closePalette"
-            >
-              ESC
-            </button>
-          </div>
+          </svg>
+          <input
+            ref="inputRef"
+            v-model="query"
+            type="text"
+            placeholder="输入文章标题、标签、站点编号（如 Y—26）..."
+            class="w-full border-0 bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            class="rounded border border-outline bg-surface px-1.5 py-0.5 font-mono text-[0.65rem] text-ink-subtle hover:text-ink"
+            @click="closePalette"
+          >
+            ESC
+          </button>
+        </div>
 
-          <div class="max-h-[58vh] divide-y divide-outline overflow-y-auto">
-            <button
-              v-for="(item, idx) in results"
-              :key="item.to"
-              type="button"
-              class="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors"
-              :class="idx === activeIdx ? 'bg-surface-muted' : 'hover:bg-surface-muted/60'"
-              @mouseenter="activeIdx = idx"
-              @click="navigateEntry(item)"
-            >
-              <div class="flex min-w-0 items-baseline gap-3">
+        <div class="max-h-[58vh] divide-y divide-outline overflow-y-auto">
+          <button
+            v-for="(item, idx) in results"
+            :key="item.to"
+            type="button"
+            class="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors"
+            :class="idx === activeIdx ? 'bg-surface-muted' : 'hover:bg-surface-muted/60'"
+            @mouseenter="activeIdx = idx"
+            @click="navigateEntry(item)"
+          >
+            <div class="flex min-w-0 items-baseline gap-3">
+              <span
+                class="inline-flex shrink-0 items-center gap-1.5 font-mono text-[0.7rem]"
+                :style="{ color: item.color }"
+              >
                 <span
-                  class="inline-flex shrink-0 items-center gap-1.5 font-mono text-[0.7rem]"
-                  :style="{ color: item.color }"
-                >
-                  <span
-                    class="inline-block h-2.5 w-[3px] rounded-[1px]"
-                    :style="{ backgroundColor: item.color }"
-                    aria-hidden="true"
-                  />
-                  {{ item.code }}
-                </span>
-                <div class="min-w-0">
-                  <div class="truncate text-sm font-medium text-ink">
-                    {{ item.title }}
-                  </div>
-                  <div v-if="item.subtitle" class="truncate font-mono text-[0.7rem] text-ink-subtle">
-                    {{ item.subtitle }}
-                  </div>
+                  class="inline-block h-2.5 w-[3px] rounded-[1px]"
+                  :style="{ backgroundColor: item.color }"
+                  aria-hidden="true"
+                />
+                {{ item.code }}
+              </span>
+              <div class="min-w-0">
+                <div class="truncate text-sm font-medium text-ink">
+                  {{ item.title }}
+                </div>
+                <div v-if="item.subtitle" class="truncate font-mono text-[0.7rem] text-ink-subtle">
+                  {{ item.subtitle }}
                 </div>
               </div>
-              <span
-                class="shrink-0 font-mono text-xs transition-transform"
-                :class="idx === activeIdx ? 'translate-x-0.5 text-ink' : 'text-ink-subtle'"
-                aria-hidden="true"
-              >
-                &rarr;
-              </span>
-            </button>
-
-            <div v-if="!results.length" class="px-4 py-10 text-center text-sm text-ink-subtle">
-              未找到与「{{ query }}」匹配的站点或文章
             </div>
-          </div>
+            <span
+              class="shrink-0 font-mono text-xs transition-transform"
+              :class="idx === activeIdx ? 'translate-x-0.5 text-ink' : 'text-ink-subtle'"
+              aria-hidden="true"
+            >
+              &rarr;
+            </span>
+          </button>
 
-          <div
-            class="flex items-center justify-between border-t border-outline bg-paper px-4 py-2 font-mono text-[0.65rem] text-ink-subtle"
-          >
-            <span>↑↓ 选择 · Enter 跳转</span>
-            <span>⌘K / / 随时唤醒</span>
+          <div v-if="!results.length" class="px-4 py-10 text-center text-sm text-ink-subtle">
+            未找到与「{{ query }}」匹配的站点或文章
           </div>
         </div>
+
+        <div
+          class="flex items-center justify-between border-t border-outline bg-paper px-4 py-2 font-mono text-[0.65rem] text-ink-subtle"
+        >
+          <span>↑↓ 选择 · Enter 跳转</span>
+          <span>⌘K / / 随时唤醒</span>
+        </div>
       </div>
-    </Transition>
-  </Teleport>
+    </div>
+  </Transition>
 </template>

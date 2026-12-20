@@ -29,7 +29,7 @@ const hasActiveFilter = computed(
     class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10"
     aria-label="文章列表"
   >
-    <aside class="enter min-w-0 lg:sticky lg:top-24 lg:self-start">
+    <aside class="min-w-0 lg:sticky lg:top-24 lg:self-start">
       <div
         class="mb-4 h-[3px] w-12 rounded-sm"
         style="background: var(--zone-color)"
@@ -46,7 +46,7 @@ const hasActiveFilter = computed(
 
     <div class="min-w-0">
       <div
-        class="enter enter-d1 flex min-w-0 flex-col items-stretch gap-4 border-b border-outline pb-4 sm:flex-row sm:items-center sm:justify-between"
+        class="flex min-w-0 flex-col items-stretch gap-4 border-b border-outline pb-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <div class="flex min-w-0 items-center gap-3">
           <span class="station-code">{{ zone.code }}</span>
@@ -95,8 +95,6 @@ const hasActiveFilter = computed(
           :post="post"
           :index="i + 1"
           variant="list"
-          class="enter"
-          :class="`enter-d${Math.min(i + 2, 6)}`"
         />
       </div>
 
