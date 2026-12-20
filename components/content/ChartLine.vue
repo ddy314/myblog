@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { useScrollReveal } from "~/composables/useScrollReveal";
+import { computed, ref } from "vue";
 
 export interface LinePoint {
   xIndex: number;
@@ -79,46 +78,6 @@ const props = withDefaults(
   },
 );
 
-const rootEl = ref<HTMLElement | null>(null);
-const { armed, revealed, replay } = useScrollReveal(rootEl, {
-  threshold: 0.2,
-  rootMargin: "0px 0px -48px 0px",
-});
-
-// Track exact path lengths on client so stroke-dashoffset draws smoothly
-const pathRefs = new Map<string, SVGPathElement>();
-const pathLengths = ref<Record<string, number>>({});
-
-function setPathRef(id: string, el: Element | null) {
-  if (el instanceof SVGPathElement) {
-    pathRefs.set(id, el);
-  } else {
-    pathRefs.delete(id);
-  }
-}
-
-function measurePaths() {
-  if (!import.meta.client) return;
-  const next: Record<string, number> = {};
-  for (const s of props.series) {
-    const el = pathRefs.get(s.id);
-    if (el) {
-      next[s.id] = el.getTotalLength();
-    }
-  }
-  pathLengths.value = next;
-}
-
-onMounted(() => {
-  nextTick(measurePaths);
-});
-
-watch(
-  () => props.series,
-  () => nextTick(measurePaths),
-  { deep: true },
-);
-
 // Fixed logical viewBox coordinates tuned for 44rem reading width and mobile scaling
 const W = 820;
 const H = 408;
@@ -183,23 +142,7 @@ function seriesAreaPath(s: LineSeries): string {
   );
 }
 
-function lineStyle(s: LineSeries, sIdx: number): Record<string, string> {
-  const len = pathLengths.value[s.id];
-  const delay = `${sIdx * 190}ms`;
-  if (s.dashed) {
-    return {
-      "--stagger-delay": `${sIdx * 190 + 180}ms`,
-    };
-  }
-  if (!len || !armed.value) {
-    return { "--stagger-delay": delay };
-  }
-  return {
-    strokeDasharray: `${len}`,
-    strokeDashoffset: revealed.value ? "0" : `${len}`,
-    "--stagger-delay": delay,
-  };
-}
+function lineStyle(_s: LineSeries, _sIdx: number): Record<string, string> { return {}; }
 
 function dotDelay(sIdx: number, pIdx: number, totalPts: number): string {
   const span = Math.max(totalPts - 1, 1);
@@ -207,9 +150,9 @@ function dotDelay(sIdx: number, pIdx: number, totalPts: number): string {
 }
 
 function statColor(tone?: LineStat["tone"]): string {
-  if (tone === "sage") return "#2d6a56";
-  if (tone === "accent") return "#d96b43";
-  return "#181817";
+  if (tone === "sage") return "#3f6474";
+  if (tone === "accent") return "#a23b2a";
+  return "#0c0c0c";
 }
 
 // Interactive hover tooltip
@@ -228,9 +171,9 @@ function showTip(s: LineSeries, pt: LinePoint) {
     x: tx(pt.xIndex),
     y: ty(pt.y),
     seriesName: s.name,
-    tier: cat ? (cat.sub ? `${cat.label} · ${cat.sub}` : cat.label) : "",
+    tier: cat ? (cat.sub ? `${cat.label} · ${cat.sub}` : cat.label) : `${Math.round(250 * 2 ** pt.xIndex)} ms`,
     value: formatPointValue(pt),
-    color: s.color ?? "#d96b43",
+    color: s.color ?? "#a23b2a",
   };
 }
 
@@ -252,45 +195,23 @@ const calloutGeom = computed(() => {
 
 <template>
   <figure
-    ref="rootEl"
     class="viz-card not-prose"
-    :class="{ 'is-armed': armed, 'is-revealed': revealed }"
   >
-    <span class="viz-accent-rule" aria-hidden="true" />
 
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0 flex-1">
-        <p v-if="eyebrow" class="viz-eyebrow">{{ eyebrow }}</p>
         <h3 class="viz-title">{{ title }}</h3>
         <p v-if="subtitle" class="viz-subtitle">{{ subtitle }}</p>
       </div>
 
-      <button
-        type="button"
-        class="viz-replay-btn"
-        aria-label="重播折线动画"
-        title="重播动画"
-        @click="replay"
-      >
-        <svg class="h-3 w-3" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path
-            d="M13 8a5 5 0 1 1-1.46-3.54M13 3v2.6h-2.6"
-            stroke="currentColor"
-            stroke-width="1.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        重播
-      </button>
     </div>
 
     <div
       v-if="stats.length"
-      class="mt-4 grid grid-cols-1 divide-y divide-[#e6e2d8] rounded-lg border border-[#e4dfd4] bg-[#f2efe8] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      class="mt-4 grid grid-cols-1 divide-y divide-[#e5e5e5] rounded-lg border border-[#e5e5e5] bg-[#f2f2f2] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
     >
       <div v-for="(st, i) in stats" :key="`${st.label}-${i}`" class="px-4 py-2.5">
-        <p class="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-[#8a8378]">
+        <p class="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-[#727272]">
           {{ st.label }}
         </p>
         <p
@@ -299,14 +220,14 @@ const calloutGeom = computed(() => {
         >
           {{ st.value }}
         </p>
-        <p v-if="st.sub" class="text-[0.6875rem] text-[#6e6a63]">
+        <p v-if="st.sub" class="text-[0.6875rem] text-[#666666]">
           {{ st.sub }}
         </p>
       </div>
     </div>
 
     <div
-      class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#e7e3da] pt-3.5 text-[0.75rem] text-[#4e4b45]"
+      class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#e5e5e5] pt-3.5 text-[0.75rem] text-[#3d3d3d]"
     >
       <span
         v-for="s in series"
@@ -319,7 +240,7 @@ const calloutGeom = computed(() => {
             y1="5"
             x2="22"
             y2="5"
-            :stroke="s.color ?? '#d96b43'"
+            :stroke="s.color ?? '#a23b2a'"
             :stroke-width="s.dashed ? 1.8 : 2.5"
             :stroke-dasharray="s.dashed ? '4 3' : undefined"
             stroke-linecap="round"
@@ -329,19 +250,19 @@ const calloutGeom = computed(() => {
             cx="11"
             cy="5"
             r="3"
-            :fill="s.hollow ? '#faf9f5' : s.color ?? '#d96b43'"
-            :stroke="s.color ?? '#d96b43'"
+            :fill="s.hollow ? '#fafafa' : s.color ?? '#a23b2a'"
+            :stroke="s.color ?? '#a23b2a'"
             stroke-width="1.6"
           />
         </svg>
-        <span :class="s.dashed ? 'text-[#5e5a54]' : 'font-medium text-[#181817]'">
+        <span :class="s.dashed ? 'text-[#555555]' : 'font-medium text-[#0c0c0c]'">
           {{ s.name }}
         </span>
       </span>
 
       <span
         v-if="referenceLines.length"
-        class="inline-flex items-center gap-2 text-[#5e5a54]"
+        class="inline-flex items-center gap-2 text-[#555555]"
       >
         <svg class="h-3 w-5 shrink-0" viewBox="0 0 22 10" aria-hidden="true">
           <line
@@ -349,7 +270,7 @@ const calloutGeom = computed(() => {
             y1="5"
             x2="22"
             y2="5"
-            stroke="#b8b0a2"
+            stroke="#aaaaaa"
             stroke-width="1.4"
             stroke-dasharray="4 3"
           />
@@ -358,18 +279,18 @@ const calloutGeom = computed(() => {
       </span>
     </div>
 
-    <div class="mt-2 overflow-x-auto">
+    <div class="mt-3 overflow-x-auto">
       <svg
         :viewBox="`0 0 ${W} ${H}`"
-        class="h-auto w-full min-w-[540px] select-none"
+        class="h-auto w-full min-w-[600px] select-none"
         role="img"
         :aria-label="title"
         @mouseleave="clearTip"
       >
         <defs>
           <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#d96b43" stop-opacity="0.18" />
-            <stop offset="100%" stop-color="#d96b43" stop-opacity="0.01" />
+            <stop offset="0%" stop-color="#a23b2a" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#a23b2a" stop-opacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -381,7 +302,7 @@ const calloutGeom = computed(() => {
             :y1="ty(tick)"
             :x2="PX1"
             :y2="ty(tick)"
-            stroke="#e7e3da"
+            stroke="#e5e5e5"
             stroke-width="1"
             opacity="0.7"
           />
@@ -391,7 +312,7 @@ const calloutGeom = computed(() => {
             text-anchor="end"
             font-size="11.5"
             :font-weight="tick === 0 ? 600 : 400"
-            fill="#6e6a63"
+            fill="#666666"
             font-family="JetBrains Mono, ui-monospace, monospace"
           >
             {{ formatTick(tick) }}
@@ -404,7 +325,7 @@ const calloutGeom = computed(() => {
           :y="(PY0 + PY1) / 2"
           text-anchor="middle"
           font-size="11"
-          fill="#5e5a54"
+          fill="#555555"
           :transform="`rotate(-90 16 ${(PY0 + PY1) / 2})`"
         >
           {{ yLabel }}
@@ -417,7 +338,7 @@ const calloutGeom = computed(() => {
             :y1="ty(refLine.value)"
             :x2="PX1"
             :y2="ty(refLine.value)"
-            :stroke="refLine.emphasis ? '#8f877b' : '#b8b0a2'"
+            :stroke="refLine.emphasis ? '#777777' : '#aaaaaa'"
             :stroke-width="refLine.emphasis ? 1.4 : 1.1"
             :stroke-dasharray="refLine.emphasis ? '5 4' : '4 4'"
           />
@@ -426,7 +347,7 @@ const calloutGeom = computed(() => {
             :y="ty(refLine.value) + 4"
             font-size="11"
             :font-weight="refLine.emphasis ? 600 : 400"
-            :fill="refLine.emphasis ? '#181817' : '#5e5a54'"
+            :fill="refLine.emphasis ? '#0c0c0c' : '#555555'"
             font-family="JetBrains Mono, ui-monospace, monospace"
           >
             {{ refLine.label }}
@@ -439,7 +360,7 @@ const calloutGeom = computed(() => {
           :y1="PY1"
           :x2="PX1"
           :y2="PY1"
-          stroke="#cec9be"
+          stroke="#c0c0c0"
           stroke-width="1"
         />
         <g v-for="(cat, idx) in xCategories" :key="`xc-${idx}`">
@@ -448,7 +369,7 @@ const calloutGeom = computed(() => {
             :y1="PY1"
             :x2="tx(idx)"
             :y2="PY1 + 5"
-            stroke="#cec9be"
+            stroke="#c0c0c0"
             stroke-width="1"
           />
           <text
@@ -457,7 +378,7 @@ const calloutGeom = computed(() => {
             text-anchor="middle"
             font-size="12.5"
             font-weight="600"
-            fill="#181817"
+            fill="#0c0c0c"
           >
             {{ cat.label }}
           </text>
@@ -467,7 +388,7 @@ const calloutGeom = computed(() => {
             :y="PY1 + 41"
             text-anchor="middle"
             font-size="10.5"
-            fill="#8a8378"
+            fill="#727272"
             font-family="JetBrains Mono, ui-monospace, monospace"
           >
             {{ cat.sub }}
@@ -495,7 +416,7 @@ const calloutGeom = computed(() => {
             :y1="ty(annotation.y)"
             :x2="tx(annotation.toXIndex) - 8"
             :y2="ty(annotation.y)"
-            stroke="#6e7782"
+            stroke="#777777"
             stroke-width="1"
             stroke-dasharray="2.5 3"
             opacity="0.6"
@@ -506,7 +427,7 @@ const calloutGeom = computed(() => {
             width="148"
             height="17"
             rx="4"
-            fill="#faf9f5"
+            fill="#fafafa"
             opacity="0.95"
           />
           <text
@@ -515,7 +436,7 @@ const calloutGeom = computed(() => {
             text-anchor="middle"
             font-size="10"
             font-weight="500"
-            fill="#5c646e"
+            fill="#555555"
           >
             {{ annotation.label }}
           </text>
@@ -532,18 +453,18 @@ const calloutGeom = computed(() => {
             :y1="calloutGeom.yTop + 10"
             :x2="calloutGeom.cx"
             :y2="calloutGeom.yBot - 10"
-            stroke="#2d6a56"
+            stroke="#3f6474"
             stroke-width="1.8"
           />
           <polygon
             :points="`${calloutGeom.cx},${calloutGeom.yTop + 8} ${calloutGeom.cx - 3.6},${calloutGeom.yTop + 14.5} ${calloutGeom.cx + 3.6},${calloutGeom.yTop + 14.5}`"
-            fill="#2d6a56"
+            fill="#3f6474"
           />
           <circle
             :cx="calloutGeom.cx"
             :cy="calloutGeom.yBot - 9"
             r="2.2"
-            fill="#2d6a56"
+            fill="#3f6474"
           />
           <rect
             :x="calloutGeom.pillX"
@@ -551,8 +472,8 @@ const calloutGeom = computed(() => {
             :width="calloutGeom.width"
             height="22"
             rx="11"
-            fill="#e6f0ec"
-            stroke="#2d6a56"
+            fill="#edf0f1"
+            stroke="#3f6474"
             stroke-width="0.75"
           />
           <text
@@ -561,7 +482,7 @@ const calloutGeom = computed(() => {
             text-anchor="middle"
             font-size="10.5"
             font-weight="600"
-            fill="#2d6a56"
+            fill="#3f6474"
           >
             {{ callout.label }}
           </text>
@@ -571,10 +492,9 @@ const calloutGeom = computed(() => {
         <path
           v-for="(s, sIdx) in series"
           :key="`line-${s.id}`"
-          :ref="(el) => setPathRef(s.id, el as Element | null)"
           :d="seriesPath(s)"
           fill="none"
-          :stroke="s.color ?? '#d96b43'"
+          :stroke="s.color ?? '#a23b2a'"
           :stroke-width="s.strokeWidth ?? (s.dashed ? 1.8 : 3)"
           :stroke-dasharray="s.dashed ? '5 4' : undefined"
           stroke-linecap="round"
@@ -606,8 +526,8 @@ const calloutGeom = computed(() => {
                 :cx="tx(pt.xIndex)"
                 :cy="ty(pt.y)"
                 :r="s.hollow ? 5.4 : 5.8"
-                :fill="s.hollow ? '#faf9f5' : s.color ?? '#d96b43'"
-                :stroke="s.hollow ? s.color ?? '#5c646e' : '#faf9f5'"
+                :fill="s.hollow ? '#fafafa' : s.color ?? '#a23b2a'"
+                :stroke="s.hollow ? s.color ?? '#555555' : '#fafafa'"
                 :stroke-width="s.hollow ? 2.4 : 2.3"
                 class="viz-dot-pop"
                 :style="{
@@ -631,7 +551,7 @@ const calloutGeom = computed(() => {
                   width="42"
                   height="16"
                   rx="3"
-                  fill="#faf9f5"
+                  fill="#fafafa"
                   opacity="0.94"
                 />
                 <text
@@ -644,7 +564,7 @@ const calloutGeom = computed(() => {
                   text-anchor="middle"
                   :font-size="s.hollow ? 11.5 : 12.5"
                   :font-weight="s.hollow ? 600 : 700"
-                  :fill="s.hollow ? '#5c646e' : '#b94e2a'"
+                  :fill="s.hollow ? '#555555' : '#a23b2a'"
                   font-family="JetBrains Mono, ui-monospace, monospace"
                 >
                   {{ formatPointValue(pt) }}
@@ -662,7 +582,7 @@ const calloutGeom = computed(() => {
             width="172"
             height="46"
             rx="8"
-            fill="#181817"
+            fill="#0c0c0c"
             opacity="0.94"
           />
           <circle
@@ -676,7 +596,7 @@ const calloutGeom = computed(() => {
             :y="Math.max(activeTip.y - 68, 6) + 20"
             font-size="10.5"
             font-weight="600"
-            fill="#faf9f5"
+            fill="#fafafa"
           >
             {{ activeTip.seriesName }}
           </text>
@@ -684,7 +604,7 @@ const calloutGeom = computed(() => {
             :x="Math.min(Math.max(activeTip.x - 86, PX0), W - 190) + 14"
             :y="Math.max(activeTip.y - 68, 6) + 37"
             font-size="10.5"
-            fill="#d6d1c6"
+            fill="#dddddd"
             font-family="JetBrains Mono, ui-monospace, monospace"
           >
             {{ activeTip.tier }} · {{ activeTip.value }}

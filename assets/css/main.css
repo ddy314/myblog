@@ -790,7 +790,7 @@
   }
 
   .mdc-callout[data-tone="warning"] {
-    --callout-accent: #9a5a16;
+    --callout-accent: #555555;
   }
 
   .mdc-callout[data-tone="neutral"] {
@@ -880,22 +880,20 @@
   /* ── Editorial data visualizations & scroll reveal ── */
 
   .viz-card {
-    --viz-bg: #faf9f5;
-    --viz-border: #e6e2d8;
-    --viz-divider: #e7e3da;
-    --viz-badge-bg: #f2efe8;
-    --viz-terracotta: #d96b43;
-    --viz-terracotta-deep: #b94e2a;
-    --viz-slate: #6e7782;
-    --viz-slate-bar: #b5bdc6;
-    --viz-sage: #2d6a56;
-    --viz-sage-bg: #e6f0ec;
-    --viz-ochre: #a86a28;
-    --viz-ochre-bg: #f5ecdf;
-    @apply my-10 overflow-hidden rounded-xl border p-5 sm:p-6;
-    background: var(--viz-bg);
-    border-color: var(--viz-border);
-    box-shadow: 0 1px 2px rgba(24, 24, 23, 0.03);
+    --viz-bg: rgb(var(--paper-rgb));
+    --viz-border: rgb(var(--outline-rgb));
+    --viz-divider: rgb(var(--outline-rgb));
+    --viz-badge-bg: #f2f2f2;
+    --viz-terracotta: rgb(var(--accent-rgb));
+    --viz-terracotta-deep: rgb(var(--accent-rgb));
+    --viz-slate: #777777;
+    --viz-slate-bar: #a7a7a7;
+    --viz-sage: #3f6474;
+    --viz-sage-bg: #edf0f1;
+    --viz-ochre: #555555;
+    --viz-ochre-bg: #f2f2f2;
+    @apply my-10 min-w-0 border-y border-outline py-6;
+    background: transparent;
   }
 
   .viz-accent-rule {
@@ -905,39 +903,28 @@
     border-radius: 9999px;
     background: var(--viz-terracotta);
     margin-bottom: 0.75rem;
+    display: none;
   }
 
   .viz-eyebrow {
     @apply font-mono text-[0.625rem] font-semibold uppercase tracking-[0.13em];
-    color: #8a8378;
+    color: #727272;
   }
 
   .viz-title {
     @apply mt-1 font-sans text-[1.125rem] font-semibold leading-[1.3] tracking-[-0.02em] sm:text-[1.25rem];
-    color: #181817;
+    color: #0c0c0c;
   }
 
   .viz-subtitle {
     @apply mt-1.5 text-[0.8125rem] leading-[1.6];
-    color: #5e5a54;
+    color: #555555;
   }
 
   .viz-caption {
     @apply mt-4 border-t pt-3 text-[0.75rem] leading-[1.6];
     border-color: var(--viz-divider);
-    color: #8a847b;
-  }
-
-  .viz-replay-btn {
-    @apply inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[0.6875rem] transition-colors;
-    border-color: var(--viz-border);
-    background: rgba(255, 255, 255, 0.65);
-    color: #6e6a63;
-  }
-
-  .viz-replay-btn:hover {
-    border-color: var(--viz-terracotta);
-    color: var(--viz-terracotta-deep);
+    color: #727272;
   }
 
   .viz-fade-item {
@@ -1109,4 +1096,18 @@
     transform: none !important;
     opacity: 1 !important;
   }
+}
+
+/* Shared benchmark tracks: reference line, fill and ticks use the same coordinate space. */
+.bench-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; align-items: center; }
+.bench-series { display: grid; grid-template-columns: minmax(0, 1fr) 3.5rem; gap: .5rem; align-items: center; }
+.bench-bars { display: grid; gap: .35rem; min-width: 0; }
+.bench-track { position: relative; height: .85rem; background: rgb(var(--surface-muted-rgb)); }
+.bench-fill { display: block; height: 100%; }
+.bench-reference { position: absolute; height: 100%; border-left: 1px dashed rgb(var(--outline-strong-rgb)); z-index: 1; }
+.bench-delta { white-space: nowrap; }
+.bench-axis { margin-top: .25rem; }
+@media (min-width: 640px) {
+  .bench-row { grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr) 5rem; gap: .8rem; }
+  .bench-delta { text-align: right; }
 }

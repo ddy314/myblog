@@ -35,7 +35,7 @@ const paddedIndex = computed(() =>
           v-if="post.cover"
           :src="assetPath(post.cover)"
           :alt="post.coverAlt || ''"
-          class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+          :class="['h-full w-full', post.cover?.endsWith('.svg') ? 'object-contain' : 'object-cover']"
         />
         <div v-else class="flex h-full w-full items-center justify-center">
           <span class="font-mono text-2xl font-medium text-ink-subtle/20">

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
-import { useScrollReveal } from "~/composables/useScrollReveal";
 
 export interface ShowcaseMove {
   san: string;
@@ -47,10 +46,6 @@ const props = withDefaults(
 );
 
 const rootEl = ref<HTMLElement | null>(null);
-const { armed, revealed } = useScrollReveal(rootEl, {
-  threshold: 0.2,
-  rootMargin: "0px 0px -48px 0px",
-});
 
 interface BoardState {
   grid: string[][];
@@ -251,28 +246,28 @@ const PIECE_SVGS: Record<string, string> = {
 function candidateTone(highlight?: ShowcaseCandidate["highlight"]) {
   if (highlight === "best") {
     return {
-      border: "#d96b43",
-      bg: "#fffaf5",
-      badgeBg: "#fdebe3",
-      badgeColor: "#b94e2a",
-      barColor: "#d96b43",
+      border: "#a23b2a",
+      bg: "#fafafa",
+      badgeBg: "#f4ebea",
+      badgeColor: "#a23b2a",
+      barColor: "#a23b2a",
     };
   }
   if (highlight === "trap") {
     return {
-      border: "#e4d8c8",
-      bg: "#faf5ee",
-      badgeBg: "#f5ecdf",
-      badgeColor: "#9a5a16",
+      border: "#e5e5e5",
+      bg: "#fafafa",
+      badgeBg: "#f2f2f2",
+      badgeColor: "#555555",
       barColor: "#b5a088",
     };
   }
   return {
-    border: "#e6e2d8",
+    border: "#e5e5e5",
     bg: "#ffffff",
-    badgeBg: "#f2efe8",
-    badgeColor: "#5e5a54",
-    barColor: "#b5bdc6",
+    badgeBg: "#f2f2f2",
+    badgeColor: "#555555",
+    barColor: "#a7a7a7",
   };
 }
 
@@ -297,18 +292,17 @@ const arrowMarkerId = computed(
   <figure
     ref="rootEl"
     class="viz-card not-prose"
-    :class="{ 'is-armed': armed, 'is-revealed': revealed }"
   >
-    <span class="viz-accent-rule" aria-hidden="true" />
+    
 
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <p v-if="eyebrow" class="viz-eyebrow">{{ eyebrow }}</p>
+        
         <h3 class="viz-title">{{ title }}</h3>
       </div>
       <span
         v-if="badge"
-        class="inline-flex items-center rounded-full border border-[#e4dfd4] bg-[#f2efe8] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#5e5a54]"
+        class="inline-flex items-center rounded-full border border-[#e5e5e5] bg-[#f2f2f2] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#555555]"
       >
         {{ badge }}
       </span>
@@ -322,7 +316,7 @@ const arrowMarkerId = computed(
       <!-- Left: Chessboard + playback controls -->
       <div class="viz-fade-item" style="--stagger-delay: 80ms">
         <div
-          class="overflow-hidden rounded-lg border border-[#d4c8b6] shadow-[0_2px_10px_rgba(24,24,23,0.06)]"
+          class="overflow-hidden rounded-lg border border-[#c0c0c0] shadow-[0_2px_10px_rgba(24,24,23,0.06)]"
         >
           <svg
             :viewBox="`0 0 ${SQ * 8} ${SQ * 8}`"
@@ -339,7 +333,7 @@ const arrowMarkerId = computed(
                 refY="2.75"
                 orient="auto"
               >
-                <path d="M0,0.4 L4.5,2.75 L0,5.1 Z" fill="#d96b43" />
+                <path d="M0,0.4 L4.5,2.75 L0,5.1 Z" fill="#a23b2a" />
               </marker>
               <marker
                 :id="`${arrowMarkerId}-std`"
@@ -349,7 +343,7 @@ const arrowMarkerId = computed(
                 refY="2.75"
                 orient="auto"
               >
-                <path d="M0,0.4 L4.5,2.75 L0,5.1 Z" fill="#2d6a56" />
+                <path d="M0,0.4 L4.5,2.75 L0,5.1 Z" fill="#3f6474" />
               </marker>
             </defs>
 
@@ -361,7 +355,7 @@ const arrowMarkerId = computed(
                   :y="ri * SQ"
                   :width="SQ"
                   :height="SQ"
-                  :fill="(r + c) % 2 === 0 ? '#f4ede2' : '#c7b195'"
+                  :fill="(r + c) % 2 === 0 ? '#ededed' : '#aab9be'"
                 />
                 <rect
                   v-if="isLastSquare(r, c)"
@@ -369,7 +363,7 @@ const arrowMarkerId = computed(
                   :y="ri * SQ"
                   :width="SQ"
                   :height="SQ"
-                  :fill="currentMove?.brilliant ? '#d96b43' : '#2d6a56'"
+                  :fill="currentMove?.brilliant ? '#a23b2a' : '#3f6474'"
                   :opacity="(r + c) % 2 === 0 ? 0.28 : 0.34"
                 />
                 <!-- Coordinates -->
@@ -379,7 +373,7 @@ const arrowMarkerId = computed(
                   :y="ri * SQ + 11.5"
                   font-size="8.5"
                   font-weight="600"
-                  :fill="(r + c) % 2 === 0 ? '#9c8669' : '#f4ede2'"
+                  :fill="(r + c) % 2 === 0 ? '#566d75' : '#ededed'"
                   font-family="JetBrains Mono, ui-monospace, monospace"
                 >
                   {{ rankChar(r) }}
@@ -391,7 +385,7 @@ const arrowMarkerId = computed(
                   text-anchor="end"
                   font-size="8.5"
                   font-weight="600"
-                  :fill="(r + c) % 2 === 0 ? '#9c8669' : '#f4ede2'"
+                  :fill="(r + c) % 2 === 0 ? '#566d75' : '#ededed'"
                   font-family="JetBrains Mono, ui-monospace, monospace"
                 >
                   {{ fileChar(c) }}
@@ -417,7 +411,7 @@ const arrowMarkerId = computed(
                 :y1="arrowGeom.y1"
                 :x2="arrowGeom.x2"
                 :y2="arrowGeom.y2"
-                :stroke="arrowGeom.brilliant ? '#d96b43' : '#2d6a56'"
+                :stroke="arrowGeom.brilliant ? '#a23b2a' : '#3f6474'"
                 stroke-width="4.2"
                 stroke-linecap="round"
                 opacity="0.78"
@@ -429,8 +423,8 @@ const arrowMarkerId = computed(
                   :cx="arrowGeom.badgeX"
                   :cy="arrowGeom.badgeY"
                   r="10.5"
-                  fill="#d96b43"
-                  stroke="#faf9f5"
+                  fill="#a23b2a"
+                  stroke="#fafafa"
                   stroke-width="1.8"
                 />
                 <text
@@ -439,7 +433,7 @@ const arrowMarkerId = computed(
                   text-anchor="middle"
                   font-size="10.5"
                   font-weight="700"
-                  fill="#faf9f5"
+                  fill="#fafafa"
                   font-family="JetBrains Mono, ui-monospace, monospace"
                 >
                   !!
@@ -454,7 +448,7 @@ const arrowMarkerId = computed(
           <div class="flex items-center gap-1.5">
             <button
               type="button"
-              class="rounded-md border border-[#ded8cc] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#4e4b45] transition-colors hover:border-[#d96b43] hover:text-[#b94e2a] disabled:opacity-40"
+              class="rounded-md border border-[#e5e5e5] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#3d3d3d] transition-colors hover:border-[#a23b2a] hover:text-[#a23b2a] disabled:opacity-40"
               :disabled="step === 0"
               @click="goTo(0)"
             >
@@ -462,7 +456,7 @@ const arrowMarkerId = computed(
             </button>
             <button
               type="button"
-              class="rounded-md border border-[#ded8cc] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#4e4b45] transition-colors hover:border-[#d96b43] hover:text-[#b94e2a] disabled:opacity-40"
+              class="rounded-md border border-[#e5e5e5] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#3d3d3d] transition-colors hover:border-[#a23b2a] hover:text-[#a23b2a] disabled:opacity-40"
               :disabled="step === 0"
               @click="goTo(step - 1)"
             >
@@ -470,7 +464,7 @@ const arrowMarkerId = computed(
             </button>
             <button
               type="button"
-              class="rounded-md border border-[#ded8cc] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#4e4b45] transition-colors hover:border-[#d96b43] hover:text-[#b94e2a] disabled:opacity-40"
+              class="rounded-md border border-[#e5e5e5] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#3d3d3d] transition-colors hover:border-[#a23b2a] hover:text-[#a23b2a] disabled:opacity-40"
               :disabled="step >= moves.length"
               @click="goTo(step + 1)"
             >
@@ -483,8 +477,8 @@ const arrowMarkerId = computed(
             class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[0.6875rem] font-medium transition-colors"
             :class="
               playing
-                ? 'border-[#d96b43] bg-[#fdebe3] text-[#b94e2a]'
-                : 'border-[#ded8cc] bg-white text-[#4e4b45] hover:border-[#d96b43] hover:text-[#b94e2a]'
+                ? 'border-[#a23b2a] bg-[#f4ebea] text-[#a23b2a]'
+                : 'border-[#e5e5e5] bg-white text-[#3d3d3d] hover:border-[#a23b2a] hover:text-[#a23b2a]'
             "
             @click="togglePlay"
           >
@@ -502,11 +496,11 @@ const arrowMarkerId = computed(
             :class="
               step === idx + 1
                 ? mv.brilliant
-                  ? 'border-[#d96b43] bg-[#d96b43] font-semibold text-white'
-                  : 'border-[#2d6a56] bg-[#2d6a56] font-semibold text-white'
+                  ? 'border-[#a23b2a] bg-[#a23b2a] font-semibold text-white'
+                  : 'border-[#3f6474] bg-[#3f6474] font-semibold text-white'
                 : mv.brilliant
-                  ? 'border-[#e6b39e] bg-[#fff5f0] font-semibold text-[#b94e2a] hover:border-[#d96b43]'
-                  : 'border-[#e4dfd4] bg-[#f2efe8] text-[#4e4b45] hover:border-[#bfb7a8]'
+                  ? 'border-[#d5b3ad] bg-[#fafafa] font-semibold text-[#a23b2a] hover:border-[#a23b2a]'
+                  : 'border-[#e5e5e5] bg-[#f2f2f2] text-[#3d3d3d] hover:border-[#aaa]'
             "
             @click="goTo(idx + 1)"
           >
@@ -518,11 +512,11 @@ const arrowMarkerId = computed(
       <!-- Right: Commentary + Candidate Comparison -->
       <div class="min-w-0 space-y-4">
         <div
-          class="viz-fade-item rounded-lg border border-[#e6e2d8] bg-white px-4 py-3.5"
+          class="viz-fade-item rounded-lg border border-[#e5e5e5] bg-white px-4 py-3.5"
           style="--stagger-delay: 140ms"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#8a8378]">
+            <span class="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#727272]">
               {{ step === 0 ? "关键局面" : `第 ${step} / ${moves.length} 步` }}
             </span>
             <span
@@ -530,14 +524,14 @@ const arrowMarkerId = computed(
               class="rounded-full px-2 py-0.5 font-mono text-[0.6875rem] font-semibold"
               :style="
                 currentMove.brilliant
-                  ? { background: '#fdebe3', color: '#b94e2a' }
-                  : { background: '#e6f0ec', color: '#2d6a56' }
+                  ? { background: '#f4ebea', color: '#a23b2a' }
+                  : { background: '#edf0f1', color: '#3f6474' }
               "
             >
               {{ currentMove.san }}{{ currentMove.annotation ?? "" }}
             </span>
           </div>
-          <p class="mt-2 text-[0.875rem] leading-[1.7] text-[#3d3a35]">
+          <p class="mt-2 text-[0.875rem] leading-[1.7] text-[#3d3d3d]">
             {{
               currentMove?.note ||
               "点击棋步按钮或「自动演示」，查看从关键局面开始的完整战术走向。"
@@ -547,7 +541,7 @@ const arrowMarkerId = computed(
 
         <!-- Candidate moves comparison -->
         <div v-if="candidates.length" class="space-y-2.5">
-          <p class="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#8a8378]">
+          <p class="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#727272]">
             候选着法对照（零搜索网络直觉 vs Stockfish 18）
           </p>
           <div
@@ -562,7 +556,7 @@ const arrowMarkerId = computed(
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="font-mono text-[0.875rem] font-semibold text-[#181817]">
+                <span class="font-mono text-[0.875rem] font-semibold text-[#0c0c0c]">
                   {{ cand.san }}
                 </span>
                 <span
@@ -576,7 +570,7 @@ const arrowMarkerId = computed(
                   {{ cand.badge }}
                 </span>
               </div>
-              <div class="flex items-center gap-3 font-mono text-[0.6875rem] tabular-nums text-[#5e5a54]">
+              <div class="flex items-center gap-3 font-mono text-[0.6875rem] tabular-nums text-[#555555]">
                 <span v-if="typeof cand.q === 'number'">
                   Q {{ cand.q >= 0 ? "+" : "" }}{{ cand.q.toFixed(3) }}
                 </span>
@@ -594,10 +588,10 @@ const arrowMarkerId = computed(
               v-if="typeof cand.prior === 'number'"
               class="mt-2 flex items-center gap-2"
             >
-              <span class="w-10 shrink-0 font-mono text-[0.625rem] text-[#8a8378]">
+              <span class="w-10 shrink-0 font-mono text-[0.625rem] text-[#727272]">
                 先验
               </span>
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e9e3d8]">
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e5e5e5]">
                 <div
                   class="h-full rounded-full viz-bar-h"
                   :style="{
@@ -607,12 +601,12 @@ const arrowMarkerId = computed(
                   }"
                 />
               </div>
-              <span class="w-11 shrink-0 text-right font-mono text-[0.6875rem] tabular-nums text-[#5e5a54]">
+              <span class="w-11 shrink-0 text-right font-mono text-[0.6875rem] tabular-nums text-[#555555]">
                 {{ (cand.prior * 100).toFixed(1) }}%
               </span>
             </div>
 
-            <p v-if="cand.note" class="mt-1.5 text-[0.75rem] leading-[1.55] text-[#6e6a63]">
+            <p v-if="cand.note" class="mt-1.5 text-[0.75rem] leading-[1.55] text-[#666666]">
               {{ cand.note }}
             </p>
           </div>
@@ -627,7 +621,7 @@ const arrowMarkerId = computed(
         :href="sourceUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="font-mono text-[0.6875rem] text-[#b94e2a] underline decoration-[#e6b39e] underline-offset-2 hover:decoration-[#b94e2a]"
+        class="font-mono text-[0.6875rem] text-[#a23b2a] underline decoration-[#d5b3ad] underline-offset-2 hover:decoration-[#a23b2a]"
       >
         查看原始棋谱 ↗
       </a>
