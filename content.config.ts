@@ -20,6 +20,7 @@ export default defineContentConfig({
         date: z.string(),
         tags: z.array(z.string()).min(1),
         cover: z.string().optional(),
+        coverThumbnail: z.string().optional(),
         coverAlt: z.string().optional(),
         featured: z.boolean().optional(),
       }),

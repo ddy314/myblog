@@ -8,6 +8,7 @@ const props = defineProps<{
   index?: number;
 }>();
 const assetPath = useAssetPath();
+const featureCover = computed(() => props.post.coverThumbnail || props.post.cover);
 
 const initials = computed(() => {
   const cleaned = props.post.title.replace(/\s+/g, "");
@@ -32,10 +33,10 @@ const paddedIndex = computed(() =>
         class="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-muted transition-shadow duration-300 group-hover:shadow-soft"
       >
         <img
-          v-if="post.cover"
-          :src="assetPath(post.cover)"
+          v-if="featureCover"
+          :src="assetPath(featureCover)"
           :alt="post.coverAlt || ''"
-          :class="['h-full w-full', post.cover?.endsWith('.svg') ? 'object-contain' : 'object-cover']"
+          :class="['h-full w-full', featureCover?.endsWith('.svg') ? 'object-contain' : 'object-cover']"
         />
         <div v-else class="flex h-full w-full items-center justify-center">
           <span class="font-mono text-2xl font-medium text-ink-subtle/20">

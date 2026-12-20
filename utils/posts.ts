@@ -4,6 +4,7 @@ export interface PostItem {
   date: string;
   tags: string[];
   cover?: string;
+  coverThumbnail?: string;
   coverAlt?: string;
   featured?: boolean;
   path?: string;
