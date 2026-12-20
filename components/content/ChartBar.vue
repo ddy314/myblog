@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import { useScrollReveal } from "~/composables/useScrollReveal";
 
 export interface BarLegendItem {
   key: string;
@@ -40,6 +42,16 @@ const props = withDefaults(
   },
 );
 
+const plotEl = ref<HTMLElement | null>(null);
+const { armed, revealed } = useScrollReveal(plotEl, {
+  once: true,
+  threshold: 0.15,
+  rootMargin: "0px 0px -24px 0px",
+});
+function barDelay(row: number, series: number): string {
+  return `${Math.min(row, 8) * 65 + series * 55}ms`;
+}
+
 function barWidthPct(val: number): string {
   return `${Math.min(Math.max(val / props.max * 100, 0), 100)}%`;
 }
@@ -51,7 +63,7 @@ function defaultColor(index: number): string {
 }
 </script>
 <template>
-  <figure class="viz-card not-prose">
+  <figure class="viz-card not-prose chart-scroll-reveal" :class="{ 'is-armed': armed, 'is-revealed': revealed }">
     <h3 class="viz-title">{{ title }}</h3>
     <p v-if="subtitle" class="viz-subtitle">{{ subtitle }}</p>
     <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-soft">
@@ -60,8 +72,8 @@ function defaultColor(index: number): string {
         {{ leg.label }}
       </span>
     </div>
-    <div class="mt-5 space-y-5">
-      <div v-for="item in items" :key="item.label" class="bench-row">
+    <div ref="plotEl" class="mt-5 space-y-5">
+      <div v-for="(item, rowIdx) in items" :key="item.label" class="bench-row">
         <div class="bench-label">
           <p class="text-sm font-medium text-ink">{{ item.label }}</p>
           <p v-if="item.sub" class="mt-0.5 text-xs text-ink-subtle">{{ item.sub }}</p>
@@ -70,7 +82,7 @@ function defaultColor(index: number): string {
           <div v-for="(leg, i) in legend" :key="leg.key" class="bench-series">
             <div class="bench-track">
               <span v-if="typeof referenceLine === 'number'" class="bench-reference" :style="{left: barWidthPct(referenceLine)}" aria-hidden="true" />
-              <span class="bench-fill" :style="{width: barWidthPct(item.values[leg.key] ?? 0), background: leg.color ?? defaultColor(i)}" />
+              <span class="bench-fill viz-bar-h" :style="{ width: barWidthPct(item.values[leg.key] ?? 0), background: leg.color ?? defaultColor(i), '--stagger-delay': barDelay(rowIdx, i) }" />
             </div>
             <span class="text-right text-xs tabular-nums" :class="i === 0 ? 'font-semibold text-ink' : 'text-ink-soft'">{{ formatVal(item, leg.key) }}</span>
           </div>

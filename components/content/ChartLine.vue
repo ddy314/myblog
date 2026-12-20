@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useScrollReveal } from "~/composables/useScrollReveal";
 
 export interface LinePoint {
   xIndex: number;
@@ -78,6 +79,14 @@ const props = withDefaults(
   },
 );
 
+const plotEl = ref<HTMLElement | null>(null);
+const { armed, revealed } = useScrollReveal(plotEl, {
+  once: true,
+  threshold: 0.15,
+  rootMargin: "0px 0px -24px 0px",
+});
+const DRAW_MS = 1250;
+
 // Fixed logical viewBox coordinates tuned for 44rem reading width and mobile scaling
 const W = 820;
 const H = 408;
@@ -142,11 +151,26 @@ function seriesAreaPath(s: LineSeries): string {
   );
 }
 
-function lineStyle(_s: LineSeries, _sIdx: number): Record<string, string> { return {}; }
+function lineDelay(sIdx: number): number {
+  return Math.min(sIdx, 5) * 110;
+}
 
-function dotDelay(sIdx: number, pIdx: number, totalPts: number): string {
-  const span = Math.max(totalPts - 1, 1);
-  return `${sIdx * 190 + Math.round((pIdx / span) * 760) + 120}ms`;
+function lineStyle(s: LineSeries, sIdx: number): Record<string, string> {
+  return { "--stagger-delay": `${lineDelay(sIdx) + (s.dashed ? DRAW_MS * 0.55 : 0)}ms`, "--draw-duration": `${DRAW_MS}ms` };
+}
+
+// Match the point reveals to the actual distance travelled by the line.
+function dotDelay(s: LineSeries, sIdx: number, pIdx: number): string {
+  let total = 0;
+  let traversed = 0;
+  for (let i = 1; i < s.points.length; i++) {
+    const a = s.points[i - 1];
+    const b = s.points[i];
+    const length = Math.hypot(tx(b.xIndex) - tx(a.xIndex), ty(b.y) - ty(a.y));
+    total += length;
+    if (i <= pIdx) traversed += length;
+  }
+  return `${lineDelay(sIdx) + Math.round(DRAW_MS * (total ? traversed / total : 0))}ms`;
 }
 
 function statColor(tone?: LineStat["tone"]): string {
@@ -195,7 +219,8 @@ const calloutGeom = computed(() => {
 
 <template>
   <figure
-    class="viz-card not-prose"
+    class="viz-card not-prose chart-scroll-reveal"
+    :class="{ 'is-armed': armed, 'is-revealed': revealed }"
   >
 
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -279,7 +304,7 @@ const calloutGeom = computed(() => {
       </span>
     </div>
 
-    <div class="mt-3 overflow-x-auto">
+    <div ref="plotEl" class="mt-3 overflow-x-auto">
       <svg
         :viewBox="`0 0 ${W} ${H}`"
         class="h-auto w-full min-w-[600px] select-none"
@@ -497,6 +522,7 @@ const calloutGeom = computed(() => {
           :stroke="s.color ?? '#a23b2a'"
           :stroke-width="s.strokeWidth ?? (s.dashed ? 1.8 : 3)"
           :stroke-dasharray="s.dashed ? '5 4' : undefined"
+          :pathLength="s.dashed ? undefined : 1"
           stroke-linecap="round"
           stroke-linejoin="round"
           :opacity="s.dashed ? 0.62 : 1"
@@ -531,14 +557,14 @@ const calloutGeom = computed(() => {
                 :stroke-width="s.hollow ? 2.4 : 2.3"
                 class="viz-dot-pop"
                 :style="{
-                  '--stagger-delay': dotDelay(sIdx, pIdx, s.points.length),
+                  '--stagger-delay': dotDelay(s, sIdx, pIdx),
                 }"
               />
               <g
                 v-if="s.labelPosition !== 'none'"
                 class="viz-label-pop"
                 :style="{
-                  '--stagger-delay': dotDelay(sIdx, pIdx, s.points.length),
+                  '--stagger-delay': dotDelay(s, sIdx, pIdx),
                 }"
               >
                 <rect
