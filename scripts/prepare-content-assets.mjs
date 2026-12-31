@@ -68,16 +68,13 @@ async function main() {
   const assets = readdirSync(postsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
-      const imagesRoot = join(postsRoot, entry.name, "images");
-      return collectFiles(imagesRoot).map((sourcePath) => ({
+      const postRoot = join(postsRoot, entry.name);
+      const files = collectFiles(join(postRoot, "files")).filter((path) =>
+        [".pdf", ".pgn"].includes(extname(path).toLowerCase()),
+      );
+      return [...collectFiles(join(postRoot, "images")), ...files].map((sourcePath) => ({
         sourcePath,
-        outputPath: join(
-          outputRoot,
-          "posts",
-          entry.name,
-          "images",
-          relative(imagesRoot, sourcePath),
-        ),
+        outputPath: join(outputRoot, "posts", entry.name, relative(postRoot, sourcePath)),
       }));
     });
 

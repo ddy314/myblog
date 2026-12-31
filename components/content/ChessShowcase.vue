@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, ref } from "vue";
 
 export interface ShowcaseMove {
   san: string;
@@ -38,14 +38,12 @@ const props = withDefaults(
     badge: "",
     summary: "",
     orientation: "white",
-    initialStep: 1,
+    initialStep: 0,
     candidates: () => [],
     sourceLabel: "",
     sourceUrl: "",
   },
 );
-
-const rootEl = ref<HTMLElement | null>(null);
 
 interface BoardState {
   grid: string[][];
@@ -138,43 +136,6 @@ const states = computed<BoardState[]>(() => {
 const step = ref(
   Math.min(Math.max(props.initialStep, 0), props.moves.length),
 );
-const playing = ref(false);
-let playTimer: number | null = null;
-
-function stopAutoplay() {
-  playing.value = false;
-  if (playTimer !== null) {
-    window.clearInterval(playTimer);
-    playTimer = null;
-  }
-}
-
-function goTo(nextStep: number) {
-  stopAutoplay();
-  step.value = Math.min(Math.max(nextStep, 0), props.moves.length);
-}
-
-function togglePlay() {
-  if (!import.meta.client) return;
-  if (playing.value) {
-    stopAutoplay();
-    return;
-  }
-  if (step.value >= props.moves.length) {
-    step.value = 0;
-  }
-  playing.value = true;
-  playTimer = window.setInterval(() => {
-    if (step.value < props.moves.length) {
-      step.value += 1;
-    } else {
-      stopAutoplay();
-    }
-  }, 1150);
-}
-
-onBeforeUnmount(stopAutoplay);
-
 const currentState = computed(() => states.value[step.value] ?? states.value[0]);
 const currentMove = computed(() =>
   step.value > 0 ? props.moves[step.value - 1] : null,
@@ -289,17 +250,9 @@ const arrowMarkerId = computed(
 </script>
 
 <template>
-  <figure
-    ref="rootEl"
-    class="viz-card not-prose"
-  >
-    
-
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        
-        <h3 class="viz-title">{{ title }}</h3>
-      </div>
+  <figure class="viz-card not-prose">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="viz-title">{{ title }}</h3>
       <span
         v-if="badge"
         class="inline-flex items-center rounded-full border border-[#e5e5e5] bg-[#f2f2f2] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#555555]"
@@ -307,8 +260,6 @@ const arrowMarkerId = computed(
         {{ badge }}
       </span>
     </div>
-
-    <p v-if="summary" class="viz-subtitle">{{ summary }}</p>
 
     <div
       class="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,19.5rem)_minmax(0,1fr)] md:items-start"
@@ -443,178 +394,111 @@ const arrowMarkerId = computed(
           </svg>
         </div>
 
-        <!-- Stepper controls -->
-        <div class="mt-3 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              class="rounded-md border border-[#e5e5e5] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#3d3d3d] transition-colors hover:border-[#a23b2a] hover:text-[#a23b2a] disabled:opacity-40"
-              :disabled="step === 0"
-              @click="goTo(0)"
-            >
-              局面
-            </button>
-            <button
-              type="button"
-              class="rounded-md border border-[#e5e5e5] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#3d3d3d] transition-colors hover:border-[#a23b2a] hover:text-[#a23b2a] disabled:opacity-40"
-              :disabled="step === 0"
-              @click="goTo(step - 1)"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              class="rounded-md border border-[#e5e5e5] bg-white px-2.5 py-1 font-mono text-[0.6875rem] text-[#3d3d3d] transition-colors hover:border-[#a23b2a] hover:text-[#a23b2a] disabled:opacity-40"
-              :disabled="step >= moves.length"
-              @click="goTo(step + 1)"
-            >
-              →
-            </button>
+        <div class="mt-3 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+          <button
+            type="button"
+            class="replay-arrow"
+            aria-label="上一步"
+            :disabled="step === 0"
+            @click="step--"
+          >
+            ←
+          </button>
+          <div class="flex items-baseline justify-center gap-2" aria-live="polite" aria-atomic="true">
+            <span class="font-mono text-sm font-semibold text-ink">
+              {{ currentMove ? currentMove.san + (currentMove.annotation ?? "") : "起始局面" }}
+            </span>
+            <span class="font-mono text-xs tabular-nums text-ink-soft">{{ step }} / {{ moves.length }}</span>
           </div>
-
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[0.6875rem] font-medium transition-colors"
-            :class="
-              playing
-                ? 'border-[#a23b2a] bg-[#f4ebea] text-[#a23b2a]'
-                : 'border-[#e5e5e5] bg-white text-[#3d3d3d] hover:border-[#a23b2a] hover:text-[#a23b2a]'
-            "
-            @click="togglePlay"
+            class="replay-arrow"
+            aria-label="下一步"
+            :disabled="step >= moves.length"
+            @click="step++"
           >
-            {{ playing ? "暂停" : "自动演示" }}
+            →
           </button>
         </div>
-
-        <!-- Move sequence chips -->
-        <div class="mt-2.5 flex flex-wrap gap-1.5">
-          <button
-            v-for="(mv, idx) in moves"
-            :key="`${mv.san}-${idx}`"
-            type="button"
-            class="rounded-full border px-2.5 py-0.5 font-mono text-[0.6875rem] transition-colors"
-            :class="
-              step === idx + 1
-                ? mv.brilliant
-                  ? 'border-[#a23b2a] bg-[#a23b2a] font-semibold text-white'
-                  : 'border-[#3f6474] bg-[#3f6474] font-semibold text-white'
-                : mv.brilliant
-                  ? 'border-[#d5b3ad] bg-[#fafafa] font-semibold text-[#a23b2a] hover:border-[#a23b2a]'
-                  : 'border-[#e5e5e5] bg-[#f2f2f2] text-[#3d3d3d] hover:border-[#aaa]'
-            "
-            @click="goTo(idx + 1)"
-          >
-            {{ mv.san }}{{ mv.annotation ?? "" }}
-          </button>
-        </div>
+        <p class="mt-2 min-h-[3.4em] text-sm leading-[1.7] text-ink-soft" aria-live="polite">
+          {{ currentMove?.note || summary }}
+        </p>
       </div>
 
-      <!-- Right: Commentary + Candidate Comparison -->
-      <div class="min-w-0 space-y-4">
+      <div v-if="candidates.length" class="min-w-0 space-y-2.5">
+        <p class="text-xs font-medium text-ink-soft">
+          起始局面 · 模型先验与 Stockfish 18 复核
+        </p>
         <div
-          class="viz-fade-item rounded-lg border border-[#e5e5e5] bg-white px-4 py-3.5"
-          style="--stagger-delay: 140ms"
+          v-for="(cand, cIdx) in candidates"
+          :key="`${cand.san}-${cIdx}`"
+          class="viz-fade-item rounded-lg border px-3.5 py-2.5"
+          :style="{
+            borderColor: candidateTone(cand.highlight).border,
+            background: candidateTone(cand.highlight).bg,
+            '--stagger-delay': `${200 + cIdx * 75}ms`,
+          }"
         >
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#727272]">
-              {{ step === 0 ? "关键局面" : `第 ${step} / ${moves.length} 步` }}
-            </span>
-            <span
-              v-if="currentMove"
-              class="rounded-full px-2 py-0.5 font-mono text-[0.6875rem] font-semibold"
-              :style="
-                currentMove.brilliant
-                  ? { background: '#f4ebea', color: '#a23b2a' }
-                  : { background: '#edf0f1', color: '#3f6474' }
-              "
-            >
-              {{ currentMove.san }}{{ currentMove.annotation ?? "" }}
-            </span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[0.875rem] font-semibold text-[#0c0c0c]">
+                {{ cand.san }}
+              </span>
+              <span
+                v-if="cand.badge"
+                class="rounded-full px-2 py-0.5 font-mono text-[0.625rem] font-semibold"
+                :style="{
+                  background: candidateTone(cand.highlight).badgeBg,
+                  color: candidateTone(cand.highlight).badgeColor,
+                }"
+              >
+                {{ cand.badge }}
+              </span>
+            </div>
+            <div class="flex items-center gap-3 font-mono text-[0.6875rem] tabular-nums text-[#555555]">
+              <span v-if="typeof cand.q === 'number'">
+                Q {{ cand.q >= 0 ? "+" : "" }}{{ cand.q.toFixed(3) }}
+              </span>
+              <span
+                v-if="cand.sfEval"
+                class="font-semibold"
+                :style="{ color: candidateTone(cand.highlight).badgeColor }"
+              >
+                SF {{ cand.sfEval }}
+              </span>
+            </div>
           </div>
-          <p class="mt-2 text-[0.875rem] leading-[1.7] text-[#3d3d3d]">
-            {{
-              currentMove?.note ||
-              "点击棋步按钮或「自动演示」，查看从关键局面开始的完整战术走向。"
-            }}
-          </p>
-        </div>
 
-        <!-- Candidate moves comparison -->
-        <div v-if="candidates.length" class="space-y-2.5">
-          <p class="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#727272]">
-            候选着法对照（零搜索网络直觉 vs Stockfish 18）
-          </p>
           <div
-            v-for="(cand, cIdx) in candidates"
-            :key="`${cand.san}-${cIdx}`"
-            class="viz-fade-item rounded-lg border px-3.5 py-2.5"
-            :style="{
-              borderColor: candidateTone(cand.highlight).border,
-              background: candidateTone(cand.highlight).bg,
-              '--stagger-delay': `${200 + cIdx * 75}ms`,
-            }"
+            v-if="typeof cand.prior === 'number'"
+            class="mt-2 flex items-center gap-2"
           >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-[0.875rem] font-semibold text-[#0c0c0c]">
-                  {{ cand.san }}
-                </span>
-                <span
-                  v-if="cand.badge"
-                  class="rounded-full px-2 py-0.5 font-mono text-[0.625rem] font-semibold"
-                  :style="{
-                    background: candidateTone(cand.highlight).badgeBg,
-                    color: candidateTone(cand.highlight).badgeColor,
-                  }"
-                >
-                  {{ cand.badge }}
-                </span>
-              </div>
-              <div class="flex items-center gap-3 font-mono text-[0.6875rem] tabular-nums text-[#555555]">
-                <span v-if="typeof cand.q === 'number'">
-                  Q {{ cand.q >= 0 ? "+" : "" }}{{ cand.q.toFixed(3) }}
-                </span>
-                <span
-                  v-if="cand.sfEval"
-                  class="font-semibold"
-                  :style="{ color: candidateTone(cand.highlight).badgeColor }"
-                >
-                  SF {{ cand.sfEval }}
-                </span>
-              </div>
+            <span class="w-10 shrink-0 font-mono text-[0.625rem] text-[#727272]">
+              先验
+            </span>
+            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e5e5e5]">
+              <div
+                class="h-full rounded-full viz-bar-h"
+                :style="{
+                  width: `${Math.min(Math.max(cand.prior * 100, 1.5), 100).toFixed(1)}%`,
+                  background: candidateTone(cand.highlight).barColor,
+                  '--stagger-delay': `${280 + cIdx * 80}ms`,
+                }"
+              />
             </div>
-
-            <div
-              v-if="typeof cand.prior === 'number'"
-              class="mt-2 flex items-center gap-2"
-            >
-              <span class="w-10 shrink-0 font-mono text-[0.625rem] text-[#727272]">
-                先验
-              </span>
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e5e5e5]">
-                <div
-                  class="h-full rounded-full viz-bar-h"
-                  :style="{
-                    width: `${Math.min(Math.max(cand.prior * 100, 1.5), 100).toFixed(1)}%`,
-                    background: candidateTone(cand.highlight).barColor,
-                    '--stagger-delay': `${280 + cIdx * 80}ms`,
-                  }"
-                />
-              </div>
-              <span class="w-11 shrink-0 text-right font-mono text-[0.6875rem] tabular-nums text-[#555555]">
-                {{ (cand.prior * 100).toFixed(1) }}%
-              </span>
-            </div>
-
-            <p v-if="cand.note" class="mt-1.5 text-[0.75rem] leading-[1.55] text-[#666666]">
-              {{ cand.note }}
-            </p>
+            <span class="w-11 shrink-0 text-right font-mono text-[0.6875rem] tabular-nums text-[#555555]">
+              {{ (cand.prior * 100).toFixed(1) }}%
+            </span>
           </div>
+
+          <p v-if="cand.note" class="mt-1.5 text-[0.75rem] leading-[1.55] text-[#666666]">
+            {{ cand.note }}
+          </p>
         </div>
       </div>
     </div>
 
-    <figcaption v-if="sourceLabel" class="viz-caption flex flex-wrap items-center justify-between gap-2">
+    <figcaption v-if="sourceLabel" class="viz-caption flex flex-wrap items-center justify-between gap-2 border-t-0 pt-0">
       <span>{{ sourceLabel }}</span>
       <a
         v-if="sourceUrl"
@@ -628,3 +512,16 @@ const arrowMarkerId = computed(
     </figcaption>
   </figure>
 </template>
+
+<style scoped>
+.replay-arrow {
+  @apply grid h-11 w-11 place-items-center rounded-md border border-outline bg-white text-lg leading-none text-ink transition-colors;
+}
+.replay-arrow:enabled:hover {
+  border-color: var(--zone-color);
+  color: var(--zone-color);
+}
+.replay-arrow:disabled {
+  opacity: 0.35;
+}
+</style>

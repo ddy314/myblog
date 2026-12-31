@@ -154,7 +154,10 @@ function collectHeadings() {
 
   tocItems.value = headings
     .map((heading) => {
-      const rawText = heading.textContent?.replace(/\s*#$/, "").trim() ?? "";
+      // Keep literal notation (C#, Rh5#) but exclude the copy-link control.
+      const label = heading.cloneNode(true) as HTMLElement;
+      label.querySelectorAll("button").forEach((button) => button.remove());
+      const rawText = label.textContent?.trim();
       if (!rawText) return null;
 
       const baseId = heading.id || slugifyHeading(rawText) || "section";

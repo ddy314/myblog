@@ -9,11 +9,17 @@ const isExternal = computed(() =>
   Boolean(props.href && /^(https?:)?\/\//.test(props.href)),
 );
 
+const assetPath = useAssetPath();
+const isAttachment = computed(() =>
+  /^\/posts\/[^/]+\/files\/.+\.(pdf|pgn)(?:[?#]|$)/i.test(props.href ?? ""),
+);
+
 const isInternalRoute = computed(() =>
   Boolean(
     props.href &&
       props.href.startsWith("/") &&
       !props.href.startsWith("//") &&
+      !isAttachment.value &&
       !props.target,
   ),
 );
@@ -50,7 +56,7 @@ const resolvedTarget = computed(() => {
   <a
     v-else
     v-bind="$attrs"
-    :href="href"
+    :href="isAttachment ? assetPath(href) : href"
     :target="resolvedTarget"
     :rel="resolvedRel"
     class="prose-link"
