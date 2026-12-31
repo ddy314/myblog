@@ -449,6 +449,20 @@
     @apply border-b-0;
   }
 
+  .benchmark-comparison .prose-table-wrap table {
+    @apply min-w-0;
+  }
+
+  .benchmark-comparison .prose-table-wrap :is(th, td):not(:first-child) {
+    @apply whitespace-nowrap text-right tabular-nums;
+  }
+
+  @media (max-width: 36rem) {
+    .benchmark-comparison .prose-table-wrap :is(th, td) {
+      @apply px-2 py-2 text-sm leading-6;
+    }
+  }
+
   .prose-divider {
     @apply my-12 flex items-center gap-4;
   }
