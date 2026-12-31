@@ -69,9 +69,11 @@ function toggleGroup(id: string) {
   userToggledState.value.set(id, !currentState);
 }
 
-function jumpTo(id: string) {
-  emit("jump", id);
+async function jumpTo(id: string) {
+  // On mobile the expanded list occupies space above the article.
   mobileOpen.value = false;
+  await nextTick();
+  emit("jump", id);
 }
 
 watch(groups, (nextGroups) => {
