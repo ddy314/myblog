@@ -1,5 +1,9 @@
 <script setup lang="ts">
-const year = new Date().getFullYear();
+// Hydrate with the prerendered year before applying the reader's local date.
+const year = useState("footer-year", () => new Date().getFullYear());
+onMounted(() => {
+  year.value = new Date().getFullYear();
+});
 </script>
 
 <template>
